@@ -202,14 +202,14 @@
 .wizard-miniature p { color: var(--dim); }
 .wizard-workbench { display: grid; grid-template-columns: minmax(0,1fr) minmax(16rem,1.15fr); gap: 1rem; align-items: center; margin-top: .75rem; }
 .wizard-workbench .hero-showcase { height: 22rem; }
-.wizard-workbench .paint-swatches button { padding: .3rem; }
-.wizard-workbench .hero-modes { margin-top: 0; }
+.wizard-design { display:grid; gap:.9rem; padding:.75rem; align-content:center; }
+.wizard-design .wizard-action { justify-content:center; width:100%; }
 .wizard-workbench .hero-rotation { gap: .25rem; }
 .wizard-workbench .hero-rotation button { min-width: 40px; padding-inline: .33rem; font-size: .79rem; }
 
 @container (max-width: 37rem) {
   .wizard-workbench { grid-template-columns: minmax(0,1fr); }
-  .wizard-workbench .hero-showcase { position: sticky; top: 0; height: clamp(12rem, 34svh, 19rem); z-index: 1; background-color: #09131d; }
+  .wizard-workbench .hero-showcase { height: clamp(12rem, 34svh, 19rem); z-index: 1; background-color: #09131d; }
   .wizard-workbench .hero-dial { width: min(74%,26svh); }
   .wizard-workbench :is(select,button) { scroll-margin-top: 38svh; }
   .wizard-cards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }

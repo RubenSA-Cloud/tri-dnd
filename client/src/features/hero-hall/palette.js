@@ -54,6 +54,7 @@ export function paintModel(visual) {
 export function figureFrame(visual, { width, height }, closeUp) {
   if (!closeUp) return { zoom: Math.min(width/2.95,height/4.36), center: 1.73, tilt: .134 };
   const { headY, headSize, h, w } = paintModel(visual);
+  if (closeUp === 'silhouette') return { zoom:Math.min(width/2.45,height/(1.85*h+.55*headSize)), center:2.08*h+.14*headSize, tilt:.075 };
   if (closeUp === 'base') return { zoom:Math.min(width/2.65,height/2.25), center:.24, tilt:.49 };
   // Altura del centro, anchura y altura del recorte en unidades de la escultura.
   const part = {

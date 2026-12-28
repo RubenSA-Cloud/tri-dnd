@@ -7,7 +7,7 @@ import { Sigil } from '../main-menu/GameArt.jsx';
 import { tablePath } from '../main-menu/menu.js';
 import LevelUpDialog from '../../components/LevelUpDialog.jsx';
 import { useBoardReducedMotion } from '../tactical-map/hooks/useBoardReducedMotion.js';
-import { Studio, useStudio, Sample, baseSample, terrains } from './Studio.jsx';
+import { Studio, useStudio, useGuideFocus, Sample, baseSample, terrains } from './Studio.jsx';
 import PortraitEditor from './PortraitEditor.jsx';
 import Workshop from './Workshop.jsx';
 import { appearance, portraits } from './appearance.js';
@@ -42,9 +42,12 @@ export class FigureBoundary extends Component {
   }
 }
 
-export function Showcase({ hero, look, editing, onBase }) {
-  const {portrait,setPortrait,closeUp,focus,rear,open} = useStudio();
+export function Showcase({ hero, look, editing, onBase, baseRef }) {
+  const {tab,portrait,setPortrait,closeUp,focus,rear,open} = useStudio();
   const base = baseSample(look.visual);
+  // Se aparta el yelmo solo durante el primer plano. La elección guardada se conserva.
+  const exposed = editing && ['Rasgos','Marcas'].includes(tab);
+  const model = exposed ? {...look,visual:{...look.visual,paint:{...look.visual.paint,head:'open'}}} : look;
   const [preview,setPreview] = useState(0);
   const reduced = useBoardReducedMotion();
   const [angle, setAngle] = useState(-.25);
@@ -73,7 +76,7 @@ export function Showcase({ hero, look, editing, onBase }) {
             }}
             onLostPointerCapture={() => { drag.current = null; }}
           >
-            <Suspense fallback={portrait ? null : picture}><HeroFigure preview={reduced || closeUp ? 0 : preview} closeUp={closeUp} angle={angle} look={look} /></Suspense>
+            <Suspense fallback={portrait ? null : picture}><HeroFigure preview={reduced || closeUp ? 0 : preview} closeUp={closeUp} angle={angle} look={model} /></Suspense>
           </div>
         </FigureBoundary>
       {!portrait && <>
@@ -81,7 +84,7 @@ export function Showcase({ hero, look, editing, onBase }) {
           <span><Portrait hero={hero} /></span>
           Retrato
         </button>
-        <button className="hero-pedestal" aria-label="Personalizar peana" onClick={()=>{onBase?.();open('Peana');}}>
+        <button ref={baseRef} className="hero-pedestal" aria-label="Personalizar peana" onClick={()=>onBase ? onBase() : open('Peana')}>
           <Sample part="base" visual={base} />
           <span>Peana</span><small>{terrains[base.paint.base]}</small>
         </button>
@@ -133,8 +136,8 @@ function HeroStats({ hero, gear }) {
   );
 }
 
-function SelectedHero({ hero, title, campaign, onRemove, onUpdate, onEdit, look }) {
-  const {portrait,open} = useStudio();
+function SelectedHero({ hero, title, campaign, onRemove, onUpdate, onEdit, look, designRef }) {
+  const {portrait} = useStudio();
   const draft = hero.status === 'draft';
   const [leveling, setLeveling] = useState(null);
   const [upgrade, setUpgrade] = useState(false);
@@ -166,7 +169,7 @@ function SelectedHero({ hero, title, campaign, onRemove, onUpdate, onEdit, look 
           <Link className="bg-ember" onClick={() => play('ui.click')} to={'/personajes/' + hero.id + (draft ? '/asistente' : '')}>
             <Sigil name="book" size={19} />{draft ? 'Continuar creación' : 'Abrir ficha'}
           </Link>
-          <button className="hero-upgrade" onClick={()=>{open('Figura');onEdit();}}>Personalizar</button>
+          <button ref={designRef} className="hero-upgrade" onClick={onEdit}>Personalizar</button>
           {leveling?.canLevelUp && leveling.preview && <button className="hero-upgrade" onClick={() => setUpgrade(true)}>
             Subir al nivel {leveling.preview.toLevel}
           </button>}
@@ -182,11 +185,13 @@ function SelectedHero({ hero, title, campaign, onRemove, onUpdate, onEdit, look 
 
 export default function HeroHall({ heroes, names, onCreate, creating, onRemove, onUpdate }) {
   const [paint, setPaint] = useState(null);
+  const [start,setStart] = useState('Figura');
   const [selected, setSelected] = useState(null);
   const [campaigns, setCampaigns] = useState([]);
   const hero = heroes.find((row) => row.id === selected) ?? heroes[0];
   const look = useMemo(() => hero && appearance(hero), [hero]);
   const editing = paint !== null;
+  const {designRef,baseRef} = useGuideFocus(editing ? start : null);
   const preview = editing ? { ...look, visual: { ...look.visual, paint } } : look;
   const roster = useRef(null);
   useEffect(() => {
@@ -237,14 +242,17 @@ export default function HeroHall({ heroes, names, onCreate, creating, onRemove, 
           <b aria-hidden="true">+</b><span>Crear personaje</span>
         </button>
       </div>}
-      <Studio key={hero.id}>
-        <div className={editing ? 'hero-stage painting' : 'hero-stage'}>
-          <Showcase hero={hero} look={preview} editing={editing} onBase={()=>{if (!editing) setPaint(look.visual.paint);}} />
+      <Studio key={hero.id+(editing ? '-edit':'')} initialStep={editing ? start : 'Figura'}>
+        <div className="hero-stage">
           {editing ? <Workshop hero={hero} visual={preview.visual} setPaint={setPaint} webGL={supportsFigure()}
+            viewer={<Showcase hero={hero} look={preview} editing />}
             onClose={() => setPaint(null)} onSave={(updated) => { onUpdate(updated); setPaint(null); play('ui.click'); }} /> :
-          <SelectedHero key={hero.id} hero={hero} look={look} title={title(hero)}
-            campaign={campaigns.find((item) => item.id === hero.campaign_id)}
-            onEdit={() => { setPaint(look.visual.paint); }} onRemove={onRemove} onUpdate={onUpdate} />}
+          <>
+            <Showcase hero={hero} look={look} baseRef={baseRef} onBase={()=>{setStart('Peana');setPaint(look.visual.paint);}} />
+            <SelectedHero designRef={designRef} hero={hero} look={look} title={title(hero)}
+              campaign={campaigns.find((item) => item.id === hero.campaign_id)}
+              onEdit={() => {setStart('Figura');setPaint(look.visual.paint);}} onRemove={onRemove} onUpdate={onUpdate} />
+          </>}
         </div>
       </Studio>
     </>

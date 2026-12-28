@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
-import { useStudio } from './Studio.jsx';
+import { useStudio, terrains, Sample } from './Studio.jsx';
+import AppearanceGuide, { TraitSamples } from './AppearanceGuide.jsx';
 import { Cuts, Pedestals, Favorites } from './Collections.jsx';
 import { variation } from './variations.js';
 import { Sigil } from '../main-menu/GameArt.jsx';
@@ -7,7 +8,7 @@ import { api } from '../../api.js';
 import { defaults, paints, paintModel } from './palette.js';
 import { classDetails } from '../../../../shared/classDetails.mjs';
 import { CLASS_NAMES } from '../../lib/dnd.js';
-import { garments, garmentDyes, classStyle, resetWardrobe, starterGarmentCuts, starterHeadOptions, starterPaint } from './wardrobe.js';
+import { garments, garmentDyes, classStyle, resetWardrobe, starterPaint } from './wardrobe.js';
 
 const labels = {
   natural: 'Natural', hazel: 'Avellana', emerald: 'Esmeralda', azure: 'Azul',
@@ -156,10 +157,18 @@ function ClassDetails({ visual, choose, setRear, webGL }) {
 }
 
 function StarterClothing({ visual, choose }) {
+  const {catalog} = useStudio();
   const paint = visual.paint ?? {};
   const cut = paint.chest === 'plain' ? 'plain' : 'bare';
   return (
     <div className="wardrobe">
+      {catalog && <div className="studio-tiles starter-shirts">
+        {['bare','plain'].map(chest=><button type="button" key={chest} aria-pressed={chest===cut}
+          onClick={()=>choose('chest',chest)}>
+          <Sample part="chest" visual={{...visual,armor:null,armorStyle:null,primary:null,secondary:null,paint:{...paint,chest}}} />
+          {chest==='bare' ? 'Sin camisa' : 'Camisa básica'}
+        </button>)}
+      </div>}
       <Choice title="Camisa base" options={{ bare: 'Sin camisa (piel visible)', plain: 'Camisa básica' }}
         value={cut} onChange={(value) => choose('chest', value)} />
       <fieldset className="paint-swatches">
@@ -237,8 +246,7 @@ function Wardrobe({ visual, choose, setPaint, setRear, webGL }) {
   );
 }
 
-export default function Workshop({ hero, visual, setPaint, onSave, onClose, webGL }) {
-  const {open} = useStudio();
+export default function Workshop({ hero, visual, setPaint, onSave, onClose, webGL, viewer }) {
   const [favorites,setFavorites] = useState(hero.miniature_favorites ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -248,7 +256,6 @@ export default function Workshop({ hero, visual, setPaint, onSave, onClose, webG
       const { character } = await api('/characters/' + hero.id, { method: 'PUT', body: {
         miniature: visual.paint, ...(favorites!==hero.miniature_favorites && {miniature_favorites:favorites}),
       } });
-      open('Figura');
       onSave(character);
     } catch (cause) {
       setError(cause.message);
@@ -256,27 +263,23 @@ export default function Workshop({ hero, visual, setPaint, onSave, onClose, webG
     }
   }
   return (
-    <section className="paint-workshop" aria-label="Personalizar miniatura">
-      <h3>{hero.name}</h3>
-      <p className="hero-muted">{webGL ? 'Los cambios de aspecto no alteran la ficha ni el tamaño en el tablero.' : 'Vista previa 3D no disponible en este dispositivo.'}</p>
-      <PaintControls webGL={webGL} visual={visual} setPaint={setPaint} favorites={favorites} setFavorites={setFavorites} busy={busy}>
-        {error && <p role="alert">{error}</p>}
-        <div className="hero-actions">
-          <button className="hero-upgrade" onClick={save}>{busy ? 'Guardando…' : 'Guardar miniatura'}</button>
-          <button onClick={()=>{open('Figura');onClose();}}>Cancelar</button>
-        </div>
-      </PaintControls>
-    </section>
+    <PaintControls hero={hero} viewer={viewer} webGL={webGL} visual={visual} setPaint={setPaint}
+      favorites={favorites} setFavorites={setFavorites} busy={busy} save={save} error={error}
+      onClose={onClose} />
   );
 }
 
 // El Salón confirma la pintura al guardar. El asistente la incorpora al borrador.
-export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFavorites:commitFavorites, busy = false, starterMode = false, children }) {
-  const {tab,open,focus,setCloseUp,setRear,setPortrait} = useStudio();
+export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFavorites:commitFavorites, busy = false, starterMode = false, hero, viewer, onClose, save, error, review }) {
+  const {tab,open,focus,setCloseUp,setRear,setPortrait,catalog} = useStudio();
   const [history,setHistory] = useState([]);
   const [back,setTravel] = useState(false);
-  const restrictStarter = starterMode;
+  const [returnStep,setReturnStep] = useState(null);
   const travel = tab==='Extras' && back;
+  function goTo(name) {
+    setTravel(false);
+    open(name);
+  }
   function setPaint(paint) {
     setPortrait(false);
     setHistory(records=>[...records.slice(-19),{paint:visual.paint}]);
@@ -304,32 +307,43 @@ export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFa
     if (key==='earrings' || key==='crown') setCloseUp(true);
     setPaint(next);
   }
-  return (
-    <>
-      <div className="studio-tools">
+  const tools = <>
         <button type="button" disabled={busy} onClick={()=>{
           const randomPaint = variation(visual);
-          setPaint(restrictStarter ? { ...randomPaint, ...starterPaint(visual.style) } : randomPaint);
-          focus(false);
+          setPaint(starterMode ? { ...randomPaint, ...starterPaint(visual.style) } : randomPaint);
+          if (!['Rasgos','Cabeza','Marcas','Peana'].includes(tab)) focus(false);
         }}><Sigil name="die" size={16}/>Azar</button>
         <button type="button" disabled={busy || !history.length} onClick={undo}>Deshacer</button>
-        <button type="button" aria-pressed={tab==='Peana'} onClick={()=>open('Peana')}>Peana</button>
-        <button type="button" aria-pressed={tab==='Favoritos'} onClick={()=>open('Favoritos')}>Favoritos</button>
-      </div>
-      <div className="hero-modes">
-        {Object.keys(groups)
-          .filter((name) => !restrictStarter || ['Figura', 'Rasgos', 'Marcas', 'Cabeza', 'Atuendo'].includes(name))
-          .map((name) => (
-            <button key={name} onClick={() => {setTravel(false);open(name);}} aria-pressed={tab === name}>
-              {restrictStarter && name === 'Atuendo' ? 'Ropa base' : name}
-            </button>
-          ))}
-      </div>
-      <fieldset disabled={busy}>
+        <button type="button" aria-pressed={tab==='Favoritos'} onClick={()=>{
+          if (tab==='Favoritos') goTo(returnStep ?? 'Figura');
+          else { setReturnStep(tab); goTo('Favoritos'); }
+        }}>Favoritos</button>
+    </>;
+  const primary = {Figura:'physique',Rasgos:'face',Cabeza:'hair',Marcas:'warpaint'}[tab];
+  const fields = [...(groups[tab] ?? [])].sort(([a],[b])=>Number(b===primary)-Number(a===primary));
+  return (
+    <AppearanceGuide hero={hero} visual={visual} starter={starterMode} viewer={viewer} tools={tools}
+      busy={busy} onClose={onClose} save={save} error={error} onStep={goTo} returnStep={returnStep}>
+        {!webGL && <p className="hero-muted">Vista 3D no disponible. Puedes editar el aspecto usando las listas.</p>}
+        {tab==='Revisión' && <>
+          {review}
+          {catalog && <div className="guide-review">
+            <Sample part={true} visual={visual} />
+            <Sample part="base" visual={{paint:{base:selected.base,rim:selected.rim ?? selected.trim}}} />
+          </div>}
+          <dl className="guide-summary">
+            {['physique','face',...(dragon ? [] : ['hair'])].map(key=>{
+              const [,name,choices]=Object.values(groups).flat().find(entry=>entry[0]===key);
+              return <div key={key}><dt>{name}</dt><dd>{choices[selected[key]]}</dd></div>;
+            })}
+            <div><dt>Peana</dt><dd>{terrains[selected.base]}</dd></div>
+          </dl>
+          {!review && <p className="hero-muted">Después de guardar, abre el retrato en el Salón para capturar tu miniatura.</p>}
+        </>}
         {tab==='Peana' && <Pedestals visual={visual} choose={choose} />}
         {tab==='Favoritos' && <Favorites visual={visual} favorites={favorites} setFavorites={setFavorites}
           labels={labels} differences={differences} apply={paint=>{setPaint(paint);focus(false);}} />}
-        {tab==='Atuendo' && (restrictStarter
+        {tab==='Atuendo' && (starterMode
           ? <StarterClothing visual={visual} choose={choose} />
           : <Wardrobe webGL={webGL} visual={visual} choose={choose} setPaint={setPaint} setRear={setRear} />)}
         {tab==='Armas' && <Armory visual={visual} choose={choose} />}
@@ -344,17 +358,14 @@ export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFa
             value={selected.pouches} onChange={value=>{choose('pouches',value);setCloseUp(false);setRear(false);}} />
           <p className="hero-muted">Los frascos y bolsas son decorativos. El inventario se gestiona en la ficha.</p>
         </>}
-        {!travel && groups[tab]?.map(([key,label,options]) => {
+        {!travel && fields.map(([key,label,options]) => {
           const title = dragon && key === 'nose' ? 'Hocico' : label;
           if (dragon && ['hair','hairColor','beard'].includes(key)) return null;
-          if (restrictStarter && (key === 'crown' || key === 'head')) return null;
-          const resolvedOptions = !Array.isArray(options) && key === 'head' && restrictStarter
-            ? starterHeadOptions(visual.style, visual.armor, options, selected[key])
-            : options;
-          return Array.isArray(resolvedOptions) ? (
+          if (starterMode && (key === 'crown' || key === 'head')) return null;
+          return Array.isArray(options) ? (
             <fieldset key={key} className="paint-swatches">
               <legend>{title} · {labels[selected[key]]}</legend>
-              {resolvedOptions.map((color) => (
+              {options.map((color) => (
                 <button key={color} title={labels[color]} aria-label={title + ' · ' + labels[color]}
                   aria-pressed={selected[key] === color} onClick={() => choose(key,color)}>
                   <span style={{ background: paints[color] ?? (color === 'natural' ? 'conic-gradient(#875236,#fbd07c,#246461,#875236)' : 'conic-gradient(#4e688d,#902e35,#4e688d)') }} />
@@ -362,14 +373,15 @@ export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFa
               ))}
             </fieldset>
           ) : (
-            <Choice key={key} title={title} options={resolvedOptions} value={selected[key]} onChange={(value) => choose(key,value)} />
+            <div key={key}>
+              <Choice title={title} options={options} value={selected[key]} onChange={(value) => choose(key,value)} />
+              {key===primary && <TraitSamples visual={visual} field={key} value={selected[key]} options={options} choose={choose} />}
+            </div>
           );
         })}
         {tab==='Extras' && !travel && <p className="hero-muted">Elegir corona o pendientes descubre la cabeza. El casco, la capucha y el sombrero ocultan estas joyas.</p>}
-        {tab === 'Cabeza' && <p className="hero-muted">{dragon ? 'El dracónido conserva sus escamas y cuernos.' : 'Elegir peinado descubre la cabeza para que puedas verlo.'}</p>}
-        {children}
-        <button className="hero-remove" onClick={() => setPaint(restrictStarter ? starterPaint(visual.style) : {})}>Restablecer apariencia</button>
-      </fieldset>
-    </>
+
+        <button className="hero-remove" onClick={() => setPaint(starterMode ? starterPaint(visual.style) : {})}>Restablecer apariencia</button>
+    </AppearanceGuide>
   );
 }

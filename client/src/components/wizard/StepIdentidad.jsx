@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ALIGNMENTS } from '../../lib/dnd.js';
 import PortraitEditor from '../../features/hero-hall/PortraitEditor.jsx';
 import { inputClass, labelClass, labelTextClass } from './styles.js';
 import { hasChosenName, PLACEHOLDER_NAME } from '../../lib/wizard.js';
 import { Showcase, supportsFigure } from '../../features/hero-hall/HeroHall.jsx';
-import { Studio } from '../../features/hero-hall/Studio.jsx';
+import { Studio, useGuideFocus } from '../../features/hero-hall/Studio.jsx';
 import { PaintControls } from '../../features/hero-hall/Workshop.jsx';
 import { appearance } from '../../features/hero-hall/appearance.js';
 import { starterPaint } from '../../features/hero-hall/wardrobe.js';
@@ -12,30 +12,35 @@ import { starterPaint } from '../../features/hero-hall/wardrobe.js';
 function MiniatureEditor({ char, patch }) {
   // La proyección visual del servidor corresponde a la última carga. El borrador
   // ya puede tener otra especie, clase o equipo aunque aún no se haya guardado.
+  const [step,setStep] = useState(null);
+  const {designRef,baseRef} = useGuideFocus(step);
   const { race_index, class_index, inventory, miniature } = char;
   const isEmpty = !miniature || Object.keys(miniature).length === 0;
   const effectiveMiniature = isEmpty ? starterPaint(class_index) : miniature;
 
   useEffect(() => {
     if (isEmpty) patch({ miniature: starterPaint(class_index) });
-  }, [isEmpty, class_index]);
+  }, [isEmpty, class_index, patch]);
 
   const look = appearance({ race_index, class_index, inventory, miniature: effectiveMiniature });
+  const portrait = <PortraitEditor key={JSON.stringify(effectiveMiniature)} hero={char} visual={look.visual} onUpdate={({avatar_path})=>patch({avatar_path})} />;
   return (
     <section className="wizard-miniature" aria-label="Personalizar miniatura">
-      <h3>Tu miniatura</h3>
-      <p>El aspecto se guarda con el borrador y no cambia tus estadísticas.</p>
-      {!supportsFigure() && <p>Este dispositivo muestra el retrato en lugar de la vista 3D.</p>}
-      <Studio>
-        <div className="wizard-workbench">
-          <Showcase hero={char} look={look} editing />
-          <div className="paint-workshop">
-            <PaintControls webGL={supportsFigure()} visual={look.visual} starterMode
-              favorites={char.miniature_favorites ?? []} setFavorites={miniature_favorites=>patch({miniature_favorites})}
-              setPaint={(miniature) => patch({ miniature })} />
-          </div>
-          <PortraitEditor hero={char} visual={look.visual} onUpdate={({avatar_path})=>patch({avatar_path})} />
-        </div>
+      <Studio key={step ?? 'preview'} initialStep={step ?? 'Figura'}>
+        {step ? <PaintControls hero={char} webGL={supportsFigure()} visual={look.visual} starterMode
+          viewer={<Showcase hero={char} look={look} editing />} onClose={()=>setStep(null)} review={portrait}
+          favorites={char.miniature_favorites ?? []} setFavorites={miniature_favorites=>patch({miniature_favorites})}
+          setPaint={miniature=>patch({ miniature })} /> :
+          <div className="wizard-workbench">
+            <Showcase hero={char} look={look} baseRef={baseRef} onBase={()=>setStep('Peana')} />
+            <div className="wizard-design">
+              <h3>Tu aspecto</h3>
+              <p>Del rostro a la peana, personaliza tu miniatura paso a paso. Los cambios se guardan en el borrador.</p>
+              <button type="button" ref={designRef} className="wizard-action is-primary" onClick={()=>setStep('Figura')}>Diseñar aspecto</button>
+              {!supportsFigure() && <p>Este dispositivo muestra el retrato en lugar de la vista 3D.</p>}
+            </div>
+            {portrait}
+          </div>}
       </Studio>
     </section>
   );

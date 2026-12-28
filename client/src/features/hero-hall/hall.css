@@ -157,9 +157,6 @@
 
 .paint-workshop { min-width: 0; container-type: inline-size; }
 .paint-workshop h3 { font: 600 1.65rem var(--font-display); overflow-wrap: anywhere; }
-.paint-workshop > fieldset { min-width: 0; }
-.paint-workshop .hero-modes { margin: .8rem 0; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .2rem; }
-.paint-workshop .hero-modes button { padding-inline: .1rem; font-size: clamp(.75rem, 2.85cqw, .88rem); }
 .paint-choice { display: grid; grid-template-columns: 26% 40px minmax(0,1fr) 40px; align-items: center; margin-block: .6rem; }
 .paint-choice label { color: var(--dim); padding-right:.3rem; }
 .paint-choice select { min-width: 0; width: 100%; color-scheme: dark; height: 44px; padding-inline: .4rem; border: 1px solid var(--etched); text-align: center; }
@@ -175,7 +172,6 @@
 @container (width < 18rem) {
   .paint-choice { grid-template-columns: 42px minmax(0,1fr) 42px; }
   .paint-choice label { grid-column: 1/-1; }
-  .paint-workshop .hero-modes button { font-size: .66rem; }
 }
 .extra-modes { display:flex; background:#0a141c; border: 1px solid var(--etched); }
 .extra-modes button { flex:1; min-height:42px; color:var(--dim); }
@@ -207,15 +203,6 @@
 .paint-workshop .wardrobe .paint-swatches button { width: 16.666%; padding: .35rem 0; }
 .wardrobe .paint-swatches span { margin-inline: auto; }
 .wardrobe-reset { color: var(--bright); min-height: 44px; text-decoration: underline; text-underline-offset: .25rem; }
-.paint-workshop .hero-actions button { padding: .65rem; }
-.paint-workshop .hero-upgrade { flex: 1 1 auto; }
-@media (max-width:680px) {
-  .painting .hero-showcase { position: sticky; top: 0; height: clamp(13rem, 35svh, 21rem); z-index: 1; background-color: #09131d; }
-  .paint-workshop .hero-modes { gap: .12rem; }
-  .paint-workshop .hero-modes button { flex: 1; padding-inline: .2rem; }
-  .paint-workshop h3 { text-align: center; }
-  .paint-workshop :is(select,button) { scroll-margin-top: 37svh; }
-}
 
 /* El retrato y la muestra de terreno enmarcan la figura sin interceptar el giro. */
 .hero-showcase { container-type:inline-size; }
@@ -249,17 +236,15 @@
   .hero-showcase .hero-rotation { gap:0; }
   .hero-showcase .hero-rotation button { padding-inline:.25rem; }
 }
-@media (min-width:681px) {
-  .painting .hero-showcase { position:sticky; top:1rem; align-self:start; margin-top:1rem; }
-}
-.studio-tools,.studio-buttons,.studio-add,.studio-names { display:flex; gap:.32rem; margin-block:.65rem; }
-.studio-tools button,.studio-buttons button,.studio-add button,.studio-names button {
+
+.studio-buttons,.studio-add,.studio-names { display:flex; gap:.32rem; margin-block:.65rem; }
+.studio-buttons button,.studio-add button,.studio-names button {
   display:flex; justify-content:center; align-items:center; gap:.28rem; flex:1; min-height:42px;
   color:var(--bright); border:1px solid var(--etched); background:#c999440e;
   font-size:clamp(.85rem,4.5cqw,1.04rem);
 }
-.studio-tools button:disabled,.studio-add button:disabled { opacity:.5; }
-.studio-tools button:hover:enabled,.studio-buttons button:hover,.studio-tools [aria-pressed=true],
+.studio-add button:disabled { opacity:.5; }
+.studio-buttons button:hover,
 .studio-add button:hover:enabled,.studio-names [aria-pressed=true] { border-color:#ffd598; background:#b97b3838; }
 .studio-tiles { display:grid; gap:.4rem; margin-block:.7rem; }
 .studio-tiles.bases { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -297,12 +282,12 @@
 .hero-sheet .studio-portrait h3 { font-size:1.2rem; margin:0; }
 .studio-portrait :is(form,select,textarea,div) { min-width:0; }
 .wizard-workbench .studio-portrait { grid-column:1/-1; }
-.wizard-workbench:has([data-portrait=true]) .paint-workshop { display:none; }
+.wizard-workbench:has([data-portrait=true]) .wizard-design { display:none; }
 .wizard-workbench:has([data-portrait=true]) .studio-portrait { grid-column:auto; }
 .hero-showcase[data-portrait=true] .hero-picture img { mask-image:none; object-fit:contain; }
 .hero-showcase[data-portrait=true] .hero-picture { padding:.45rem; background:radial-gradient(ellipse,#ad813957,transparent 70%); }
 .hero-showcase[data-portrait=true] .hero-rotation { margin-top:.5rem; }
 
 .studio-portrait > div button { color:var(--bright); border-color:var(--etched); min-height:42px; }
-.studio-portrait > div form button { color:#1e150b; }
+.studio-portrait > div button.bg-gold,.studio-portrait > div form button { color:#1e150b; }
 .hero-showcase[data-portrait=true] .hero-picture img { width:auto; max-width:100%; outline:1px solid var(--etched); outline-offset:4px; }

@@ -1,13 +1,29 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { defaults } from './palette.js';
 
 const StudioContext = createContext(null);
 export const useStudio = () => useContext(StudioContext);
 
-export function Studio({ children }) {
+// El diálogo reemplaza el visor para compartir un único contexto 3D.
+// Al cerrarlo, el botón de entrada ya es un elemento nuevo.
+export function useGuideFocus(entry) {
+  const designRef = useRef(null);
+  const baseRef = useRef(null);
+  const previous = useRef(null);
+  useLayoutEffect(()=>{
+    if (previous.current && !entry) {
+      const trigger = previous.current==='Peana' ? baseRef : designRef;
+      trigger.current?.focus();
+    }
+    previous.current = entry;
+  },[entry]);
+  return {designRef,baseRef};
+}
+
+export function Studio({ children, initialStep = 'Figura' }) {
   const [catalog,setCatalog] = useState(null);
-  const [tab,setTab] = useState('Figura');
-  const [closeUp,setCloseUp] = useState(false);
+  const [tab,setTab] = useState(initialStep);
+  const [closeUp,setCloseUp] = useState(initialStep==='Peana' ? 'base' : false);
   const [rear,setRear] = useState(false);
   const [portrait,setPortrait] = useState(false);
   function focus(part,back=false) {

@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { registerInContext, uniqueUser } from './helpers.js';
 
 test('el taller guarda los colores al recargar y permite cancelar otra pintura', async ({ context, page }) => {
+  // Recorre el catálogo 3D tres veces, también en Chromium sin GPU.
+  test.setTimeout(60000);
   await registerInContext(context, { username: uniqueUser('pintura') });
   const created = await context.request.post('/api/characters', { data: { name: 'Lumbre' } });
   expect(created.ok()).toBe(true);
@@ -33,7 +35,7 @@ test('el taller guarda los colores al recargar y permite cancelar otra pintura',
   await page.getByRole('button', { name: 'Pintura' }).click();
   await cloth.click();
   await page.getByRole('button', { name: 'Guardar miniatura' }).click();
-  await expect(edit).toBeVisible();
+  await expect(edit).toBeFocused();
   await page.reload();
   await edit.click();
   await expect(choice('Complexión')).toHaveValue('athletic');
@@ -261,7 +263,7 @@ test('un solo visor para retrato, peana, catálogo, azar y conjuntos recuperable
   await click('Peana · Templo');
   await click('Borde · Plata');
   await click('Atuendo');
-  await expect(page.locator('.cuts img')).toHaveCount(8);
+  await expect(page.locator('.cuts img')).toHaveCount(9);
   await expect(page.locator('.hero-stage canvas')).toHaveCount(1);
   await click('Corte · Escamas');
   await expect(page.getByLabel('Corte',{exact:true})).toHaveValue('scales');

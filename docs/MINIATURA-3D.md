@@ -274,7 +274,11 @@ El laúd es ornamental, al igual que las ganzúas y las dagas bordadas. Las arma
 
 [Identidad en el creador](capturas/creador-peanas.jpg) · [Detalle de peana](capturas/salon-peana.jpg) · [Retrato en el Salón](capturas/salon-retrato.jpg) · [Vista de 390 px](capturas/creador-peana-movil.jpg). Capturas locales de un personaje ficticio con la ilustración de clase de la aplicación.
 
-En **Identidad** y en el **Salón**, pulsa el medallón para ampliar el retrato o la muestra de peana para ver el terreno y su borde. **Cuerpo** recupera la vista completa. En **Atuendo → Prendas**, elegir la pieza encuadra la zona y gira la figura para ver la capa. Se puede arrastrar o usar las flechas de giro. El catálogo muestra el corte despejado de armas, escudo y mochila. ✦ señala el corte de referencia y «De clase» vuelve al seguimiento automático.
+Desde **Identidad → Diseñar aspecto** se recorren siete pasos. Figura, Rasgos, Cabeza y Marcas definen al personaje. Ropa base permite elegir camisa y color. Peana y Revisión completan el recorrido. Se puede saltar entre pasos o volver a Identidad con Esc. Los cambios se guardan en el borrador. En Revisión se puede capturar el rostro o el cuerpo y confirmar la imagen por separado.
+
+En el **Salón → Personalizar**, el recorrido incluye el atuendo completo, la pintura y los accesorios. El paso Armas aparece si hay armas, escudo o grimorio que mostrar. «Guardar miniatura» confirma los cambios y Esc o «Cancelar» los descartan.
+
+En **Identidad** y en el **Salón**, pulsa el medallón para ampliar el retrato o la muestra de peana para ver el terreno y su borde. **Cuerpo** recupera la vista completa. En el Salón, en **Atuendo → Prendas**, elegir la pieza encuadra la zona y gira la figura para ver la capa. Se puede arrastrar o usar las flechas de giro. El catálogo muestra el corte despejado de armas, escudo y mochila. ✦ señala el corte de referencia y «De clase» vuelve al seguimiento automático.
 
 **Azar** combina rasgos de especie, colores de clase y complexión según la armadura. Mantiene la elección de casco y la forma de llevar el equipo. **Deshacer** recorre hasta veinte cambios de esta edición. En **Favoritos**, pon un nombre al aspecto actual, añade el conjunto y selecciona otro para compararlos antes de pulsar «Aplicar conjunto». Los seis espacios son por personaje. La migración 91 guarda únicamente nombres y pintura en `miniature_favorites`. Solo el dueño los recibe. El asistente los autoguarda y en el Salón se confirman junto con la pintura o se descartan con «Cancelar».
 
