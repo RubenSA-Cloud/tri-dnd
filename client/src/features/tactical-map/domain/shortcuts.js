@@ -60,6 +60,28 @@ export const CAMERA_PAN_KEYS = {
   derecha: ['d', 'arrowright'],
 };
 
+/** ¿El elemento, o alguno que lo contiene, tiene contenido que desplazar? */
+export function insideScrollable(element, styleOf = (node) => globalThis.getComputedStyle(node)) {
+  for (let node = element; node && node.tagName !== 'BODY' && node.tagName !== 'HTML'; node = node.parentElement) {
+    if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(styleOf(node).overflowY)) return true;
+  }
+  return false;
+}
+
+/**
+ * ¿Mueve esta tecla la cámara? WASD siempre; las flechas se quedan en el panel
+ * con el que se está trabajando si tiene contenido que desplazar. Pulsar texto
+ * no da el foco (el evento sale de `body`), así que entonces cuenta el último
+ * sitio pulsado: volver a pulsar el tablero devuelve las flechas a la cámara.
+ */
+export function pansCamera(key, target, lastPressed, styleOf) {
+  if (!Object.values(CAMERA_PAN_KEYS).some((keys) => keys.includes(key))) return false;
+  if (!key.startsWith('arrow')) return true;
+  const focused = target?.tagName && target.tagName !== 'BODY' && target.tagName !== 'HTML';
+  const origin = focused ? target : lastPressed?.isConnected ? lastPressed : null;
+  return !insideScrollable(origin, styleOf);
+}
+
 /** Tecla del arma en la posición `index` del hotbar, o null si ya no hay. */
 export function weaponKey(index) {
   return WEAPON_KEYS[index] ?? null;
