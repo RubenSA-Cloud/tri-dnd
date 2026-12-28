@@ -9,7 +9,13 @@ const leather = hide('#593525'), dark = hide('#30212a'), steel = metal('#738598'
 
 function dress(m) {
   const { armor,armorStyle,outfit } = m;
-  const base = !armor ? cloth : armor==='Light' ? hide : armorStyle==='mesh' ? mail : metal;
+  const base = !armor || armorStyle==='quilted'
+    ? cloth
+    : armor==='Light' || armorStyle==='pelt'
+      ? hide
+      : ['mesh','mailShirt','ringed'].includes(armorStyle)
+        ? mail
+        : metal;
   const materials = {
     chest:base, collar:cloth, cloak:cloth,
     shoulders:['round','layered','spire'].includes(outfit.shoulders.cut) ? base : cloth,
@@ -181,32 +187,52 @@ function doublet({ loft,rod,orb,block,small },m) {
   const { armor,w,h,dye,outfit } = m;
   const { chest,collar,belt } = outfit;
   const plate = armor==='Medium' || armor==='Heavy', trim = metal(paints[m.trim]);
+  const skin = paints[m.skin], shirtless = !armor && chest.cut === 'bare';
   const fabric = chest.color;
   const body = (rows,color) => loft(rows.map(([y,x,z,d=0])=>[y*h,x*w,z*w,0,d*w]),color,small ? 6 : 20);
   const point = (x,y,z) => [x*w,y*h,z*w];
   const stud = (x,y,z,r,color) => rod(point(x,y,z),point(x,y,z+.031),r*w,r*.76*w,color,small ? 5 : 8);
   body([[1.414,.341,.27],[1.631,.315,.23],[1.887,.39,.273],
-    [2.086,.468,.321,.016],[2.207,.486,.282],[2.302,.399,.221],[2.363,.211,.183]],fabric);
-  if (m.armorStyle==='mesh') {
-    // Malla flexible con borde festoneado bajo el cinturón.
-    body([[1.46,.372,.304],[1.68,.352,.281],[1.93,.446,.338],[2.116,.49,.356],[2.247,.461,.288]],fabric);
-    if (outfit.skirt.cut==='short') loft([[1.018*h,.481*w,.398*w],[1.411*h,.411*w,.351*w],[1.51*h,.361*w,.312*w]],
+    [2.086,.468,.321,.016],[2.207,.486,.282],[2.302,.399,.221],[2.363,.211,.183]],shirtless ? skin : fabric);
+  if (m.armorStyle==='mesh' || m.armorStyle==='mailShirt' || m.armorStyle==='ringed') {
+    // Malla flexible; la cota de mallas completa añade faldón festoneado y la de anillas refuerzos horizontales.
+    body([[1.46,.372,.304],[1.68,.352,.281],[1.93,.446,.338],[2.116,.49,.356],[2.247,.461,.288]],
+      m.armorStyle==='ringed' ? shade(fabric,.85) : fabric);
+    if (m.armorStyle==='mesh' && outfit.skirt.cut==='short') loft([[1.018*h,.481*w,.398*w],[1.411*h,.411*w,.351*w],[1.51*h,.361*w,.312*w]],
       shade(fabric,.83),small ? 10 : 40,(p,u,v,j,a)=>{ if (!j) p[1]+=.043*h*Math.cos(a*10); });
-    if (!small) for (const y of [1.617,1.731,1.845]) {
+    if (!small) for (const y of (m.armorStyle==='ringed' ? [1.58,1.72,1.86,2.0,2.14] : [1.617,1.731,1.845])) {
       const r=.352+(y-1.6)*.33;
-      body([[y,r,.815*r],[y+.021,r+.002,.816*r]],shade(fabric,.61));
+      body([[y,r,.815*r],[y+.021,r+.002,.816*r]],m.armorStyle==='ringed' ? edge : shade(fabric,.61));
     }
-  } else if (m.armorStyle==='halfSuit') {
-    // El peto de las semiplacas deja el abdomen de cuero a la vista.
+  } else if (m.armorStyle==='halfSuit' || m.armorStyle==='cuirass') {
+    // El peto (coraza o semiplacas) deja el abdomen de cuero a la vista.
     body([[1.561,.369,.295],[1.825,.413,.303],[2.059,.458,.349]],leather);
     body([[1.778,.352,.326],[1.864,.435,.346],[2.033,.49,.388],[2.17,.493,.344],[2.29,.421,.238]],fabric);
     body([[1.778,.378,.335],[1.809,.399,.345]],trim);
-    for (const s of sides) {
+    if (m.armorStyle==='halfSuit') for (const s of sides) {
       const joint = point(.248*s,2.033,.343);
       rod(point(.159*s,1.838,.321),joint,.028,.043,leather,5);
       rod(joint,point(.326*s,2.218,.239),.043,.051,leather,5);
       if (!small) stud(.248*s,2.033,.379,.043,trim);
+    } else if (!small) {
+      rod(point(0,1.82,.345),point(0,2.18,.385),.016,.022,edge,5);
     }
+  } else if (m.armorStyle==='pelt') {
+    // Armadura de pieles toscas con solapas de cuero grueso.
+    body([[1.54,.362,.284],[1.82,.425,.316],[2.05,.485,.358],[2.22,.488,.312]],shade(fabric,.72));
+    if (!small) for (const s of sides) {
+      rod(point(s*.22,1.56,.29),point(s*.31,2.18,.26),.036,.042,dark,6);
+    }
+  } else if (m.armorStyle==='splinted') {
+    // Armadura de bandas metálicas verticales remachadas sobre cuero.
+    body([[1.54,.364,.288],[1.84,.422,.312],[2.08,.482,.348],[2.24,.472,.292]],leather);
+    const strips = small ? 3 : 7;
+    for (let i=0;i<strips;i++) {
+      const a=(i/(strips-1)-.5)*2.0;
+      const u=Math.sin(a), v=Math.cos(a);
+      rod(point(.36*u,1.58,.30*v),point(.46*u,2.18,.34*v),.026,.028,i%2 ? fabric : shade(fabric,.82),5);
+    }
+    body([[1.86,.44,.325],[1.91,.445,.329]],trim);
   } else if (plate) {
     for (let i=0;i<3;i++) {
       const y=1.573+.103*i, r=.346+.023*i;
@@ -240,8 +266,16 @@ function doublet({ loft,rod,orb,block,small },m) {
       }
     }
   } else if (armor==='Light') {
-    body([[1.58,.346,.262],[1.83,.41,.303],[2.024,.475,.351],[2.2,.48,.305]],shade(fabric,.8));
-    if (m.armorStyle==='riveted') {
+    body([[1.58,.346,.262],[1.83,.41,.303],[2.024,.475,.351],[2.2,.48,.305]],
+      m.armorStyle==='quilted' ? shade(fabric,.94) : shade(fabric,.8));
+    if (m.armorStyle==='quilted') {
+      // Gambesón acolchado con bandas horizontales de costura.
+      const rows = small ? 2 : 5;
+      for (let i=0;i<rows;i++) {
+        const y=1.62+i*.11, r=.36+i*.028;
+        body([[y,r,.76*r],[y+.022,r+.008,.77*r]],shade(fabric,.68));
+      }
+    } else if (m.armorStyle==='riveted') {
       const rows=small ? 2 : 4;
       for (let i=0;i<rows;i++) {
         const t=i/(rows-1), y=1.675+.442*t, r=.37+.106*t;
@@ -255,7 +289,7 @@ function doublet({ loft,rod,orb,block,small },m) {
     } else if (!small) for (const s of sides) {
       for (let i=0;i<5;i++) stud(s*(.161+.034*i),1.649+i*.116,.244+.03*Math.sin(i*.84),.023,trim);
     }
-  } else if (!small) {
+  } else if (!small && !shirtless) {
     for (let i=0;i<4;i++) {
       const y=1.59+.081*i, r=.322+i*.023;
       loft([[y*h,r*w,r*.73*w],[(y+.033)*h,(r+.015)*w,(r*.73+.018)*w],
@@ -266,7 +300,11 @@ function doublet({ loft,rod,orb,block,small },m) {
 
   // Los cortes se superponen a la pieza equipada, también si cambia de categoría.
   const cut = chest.cut;
-  if (cut==='strap' || cut==='cross' || cut==='tunic') {
+  if (cut==='plain') {
+    // Capa ligera de camisa básica sobre el torso (distinta de «Sin camisa»).
+    body([[1.505,.349,.277],[1.72,.34,.252],[1.96,.418,.294],[2.14,.482,.332,.014],[2.245,.468,.274]],shade(fabric,.94));
+    if (!small) body([[2.23,.452,.272],[2.285,.405,.246]],trim);
+  } else if (cut==='strap' || cut==='cross' || cut==='tunic') {
     const wrap = cut==='tunic';
     for (const s of cut==='strap' ? [1] : sides) {
       const strap=[[-.266,1.529,.177],[-.131,1.745,.26],[.062,1.971,.353],
@@ -374,7 +412,8 @@ function doublet({ loft,rod,orb,block,small },m) {
     }
   }
 
-  body([[2.203,.45,.297],[2.295,.448,.305],[2.368,.297,.229],[2.416,.226,.199]],shade(collar.color,.75));
+  body([[2.203,.45,.297],[2.295,.448,.305],[2.368,.297,.229],[2.416,.226,.199]],
+    shirtless && collar.cut==='simple' ? skin : shade(collar.color,.75));
   if (collar.cut==='scarf') {
     for (let i=0;i<3;i++) {
       const y=2.222+i*.068;
@@ -418,7 +457,8 @@ function arms(tools,m,accessory) {
   const { rod, orb, loft, joint, small } = tools;
   const { w,h,pose,style,armor,dye } = m;
   const trim = metal(paints[m.trim]), skin = paints[m.skin];
-  const plate = armor && armor!=='Light', bare = !armor && ['barbarian','monk'].includes(style);
+  const shirtless = !armor && m.outfit.chest.cut === 'bare';
+  const plate = armor && armor!=='Light', bare = shirtless || (!armor && ['barbarian','monk'].includes(style));
   for (const s of sides) {
     const equipped = s<0 ? m.primary : m.secondary;
     const item = isStowed(m,equipped) ? null : equipped;
@@ -428,7 +468,7 @@ function arms(tools,m,accessory) {
     const elbow = [.602*s*w,1.739*h,raised ? .159 : -.021];
     const hand = [(low ? .592 : .666)*s*w,(low ? 1.283 : raised ? 1.942 : 1.574)*h,low ? .211 : raised ? .632 : .471];
     joint('arm'+s,'torso',shoulder);
-    const sleeve = bare ? skin : m.armorStyle==='mesh' ? m.outfit.chest.color : shade(dye,.79);
+    const sleeve = bare ? skin : ['mesh','mailShirt','ringed'].includes(m.armorStyle) ? m.outfit.chest.color : shade(dye,.79);
     rod(shoulder,elbow,.151*w,.124*w,sleeve);
     orb(mix(shoulder,elbow,.56),[.158*w,.208*h,.168*w],sleeve,[0,0,s*.276],9);
     if (!small && !bare) {
@@ -503,7 +543,9 @@ function arms(tools,m,accessory) {
     const forearm = (a,b,r,t,color) => rod(mix(elbow,hand,a),mix(elbow,hand,b),r*w,t*w,color,small ? 5 : 12);
     forearm(0,.41,.122,.143,sleeve);
     forearm(.884,1,.095,.081,skin);
-    if (cuffs.cut==='bell') {
+    if (cuffs.cut==='none') {
+      forearm(.35,.92,.14,.093,bare ? skin : sleeve);
+    } else if (cuffs.cut==='bell') {
       forearm(.281,.771,.149,.233,cuffs.color);
       forearm(.743,.812,.233,.247,trim);
       forearm(.773,.923,.111,.091,sleeve);

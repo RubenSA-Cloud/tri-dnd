@@ -6,11 +6,11 @@ import { hasBook, visibleGear } from '../../../shared/miniatureGear.mjs';
 const garmentDyes = ['wine','ochre','pine','sea','indigo','ivory','coal','chestnut','silver','copper','gold'];
 const OPTIONS = {
   ...Object.fromEntries(Object.entries(classDetails).map(([key,part])=>[key,Object.keys(part.options)])),
-  chest: ['plain','strap','cross','tunic','vest','herald','scales','fluted'],
+  chest: ['bare','plain','strap','cross','tunic','vest','herald','scales','fluted'],
   shoulders: ['none','round','layered','fur','leaf','puff','spire'],
   collar: ['simple','scarf','high','ruff','chain'],
   cloak: ['none','long','short','side','torn'],
-  cuffs: ['guards','wraps','bell','bands'],
+  cuffs: ['none','guards','wraps','bell','bands'],
   belt: ['buckle','bags','sash','jewel'],
   skirt: ['short','tabard','robe','tails','petals','strips'],
   boots: ['fitted','folded','wrapped','ridge'],

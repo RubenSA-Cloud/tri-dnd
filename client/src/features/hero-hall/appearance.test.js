@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { appearance, portraits } from './appearance.js';
+import { starterGarmentCuts, starterHeadOptions, starterPaint } from './wardrobe.js';
 
 test('La miniatura usa las ranuras reales sin incluir ni modificar la mochila', () => {
   const inventory = [
@@ -55,4 +56,61 @@ test('el borrador sigue el inventario actual aunque la respuesta anterior aún t
   assert.equal(empty.armorStyle,undefined);
   assert.equal(empty.primary,null);
   assert.equal(empty.canShowBook,false);
+});
+
+test('dardos y armas arrojadizas ligeras de un monje no se pintan como arco y carcaj', () => {
+  const look = appearance({
+    class_index: 'monk',
+    race_index: 'elf',
+    inventory: [
+      { name: 'Dardo', slot: 'mano-principal', srdIndex: 'dart', weapon: { weaponRange: 'Ranged' } },
+      { name: 'Honda', slot: 'mano-secundaria', srdIndex: 'sling', weapon: { weaponRange: 'Ranged' } },
+    ],
+  });
+  assert.equal(look.visual.primary, null);
+  assert.equal(look.visual.secondary, undefined);
+});
+
+test('el creador limita el atuendo inicial a prendas humildes de nivel 1', () => {
+  const monkChest = starterGarmentCuts('monk', null, 'chest');
+  const monkShoulders = starterGarmentCuts('monk', null, 'shoulders');
+  const monkCuffs = starterGarmentCuts('monk', null, 'cuffs');
+  assert.deepEqual(Object.keys(monkChest), ['bare', 'plain', 'tunic']);
+  assert.deepEqual(Object.keys(monkShoulders), ['none']);
+  assert.deepEqual(Object.keys(monkCuffs), ['none', 'wraps']);
+
+  const fighterChest = starterGarmentCuts('fighter', null, 'chest');
+  const fighterShoulders = starterGarmentCuts('fighter', null, 'shoulders');
+  assert.equal(fighterChest.fluted, undefined);
+  assert.equal(fighterChest.scales, undefined);
+  assert.deepEqual(Object.keys(fighterShoulders), ['none', 'round']);
+
+  const wizardSkirt = starterGarmentCuts('wizard', null, 'skirt');
+  assert.ok(wizardSkirt.robe);
+  assert.equal(wizardSkirt.tails, undefined);
+
+  const allHeads = { auto: 'Automática', open: 'Descubierta', helmet: 'Casco nasal', visor: 'Yelmo cerrado', hood: 'Capucha' };
+  const monkHeads = starterHeadOptions('monk', null, allHeads);
+  assert.deepEqual(Object.keys(monkHeads), ['auto', 'open', 'hood']);
+
+  const fighterHeads = starterHeadOptions('fighter', null, allHeads);
+  assert.ok(fighterHeads.helmet);
+  assert.equal(fighterHeads.visor, undefined);
+
+  // Si ya hay un valor guardado previamente, se conserva para no romper fichas existentes.
+  const preserved = starterHeadOptions('monk', null, allHeads, 'visor');
+  assert.ok(preserved.visor);
+
+  // La plantilla inicial de nivel 1 nace con piel visible, sin camisa, puños, capa, hombreras, casco ni distintivos.
+  const starterMonk = starterPaint('monk');
+  assert.equal(starterMonk.chest, 'bare');
+  assert.equal(starterMonk.cuffs, 'none');
+  assert.equal(starterMonk.shoulders, 'none');
+  assert.equal(starterMonk.cloak, 'none');
+  assert.equal(starterMonk.head, 'open');
+  assert.equal(starterMonk.mantle, 'none');
+  assert.equal(starterMonk.motif, 'none');
+  assert.equal(starterMonk.memento, 'none');
+  assert.equal(starterMonk.skirt, 'short');
+  assert.equal(starterPaint('wizard').skirt, 'robe');
 });
