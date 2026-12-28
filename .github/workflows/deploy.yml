@@ -103,8 +103,11 @@ jobs:
           npx playwright install --with-deps chromium
           npm run test:e2e -- '${{ matrix.grupo.archivos }}'
 
+  # La clave SSH vive en el entorno `produccion`: solo se entrega a master y con
+  # la aprobación del mantenedor, aunque otra persona lance el workflow.
   deploy:
     needs: [pruebas, e2e]
+    environment: produccion
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
