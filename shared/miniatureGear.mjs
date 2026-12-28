@@ -1,9 +1,17 @@
 // Contrato visual del borrador y la mesa. Solo salen formas conocidas,
 // nunca nombres, identificadores del inventario ni datos de reglas.
 const armors = new Map([
+  ['padded', 'quilted'], ['padded-armor', 'quilted'],
+  ['leather', 'leather'], ['leather-armor', 'leather'],
   ['studded-leather', 'riveted'], ['studded-leather-armor', 'riveted'],
-  ['chain-mail', 'mesh'], ['scale-mail', 'lamellar'],
+  ['hide', 'pelt'], ['hide-armor', 'pelt'],
+  ['chain-shirt', 'mailShirt'],
+  ['scale-mail', 'lamellar'],
+  ['breastplate', 'cuirass'],
   ['half-plate', 'halfSuit'], ['half-plate-armor', 'halfSuit'],
+  ['ring-mail', 'ringed'],
+  ['chain-mail', 'mesh'],
+  ['splint', 'splinted'], ['splint-armor', 'splinted'],
   ['plate', 'fullSuit'], ['plate-armor', 'fullSuit'],
 ]);
 
@@ -15,6 +23,8 @@ const blades = new Map([
 function weaponShape(item) {
   if (!item?.weapon) return null;
   const id = typeof item.srdIndex === 'string' ? item.srdIndex : '';
+  // Armas arrojadizas ligeras o sin arco propio no deben pintarse como arco y carcaj.
+  if (/^(dart|sling|blowgun|net)$/.test(id)) return null;
   if (blades.has(id)) return blades.get(id);
   if (id.includes('crossbow')) return 'crossbow';
   if (id.endsWith('bow')) return 'bow';

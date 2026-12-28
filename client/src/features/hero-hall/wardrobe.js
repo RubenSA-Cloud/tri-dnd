@@ -3,17 +3,97 @@ import { classDetails } from '../../../../shared/classDetails.mjs';
 // Los cortes y tintes se resuelven desde la clase y la armadura visible.
 // En la ficha solo se guardan las excepciones elegidas por el jugador.
 export const garments = {
-  chest: { title:'Torso', cuts:{ plain:'Liso', strap:'Bandolera', cross:'Arnés cruzado', tunic:'Cruzado', vest:'Jubón', herald:'Heráldico', scales:'Escamas', fluted:'Acanalado' } },
+  chest: { title:'Torso', cuts:{ bare:'Sin camisa', plain:'Camisa básica', strap:'Bandolera', cross:'Arnés cruzado', tunic:'Cruzado', vest:'Jubón', herald:'Heráldico', scales:'Escamas', fluted:'Acanalado' } },
   shoulders: { title:'Hombros', cuts:{ none:'Sin hombreras', round:'Redondas', layered:'Escalonadas', fur:'Pieles', leaf:'Hojas', puff:'Abullonadas', spire:'Puntas' } },
   collar: { title:'Cuello', cuts:{ simple:'Bajo', scarf:'Pañuelo', high:'Alzado', ruff:'Gola', chain:'Medallón' } },
   cloak: { title:'Capa', cuts:{ none:'Sin capa', long:'Larga', short:'Corta', side:'De un lado', torn:'Desgarrada' } },
-  cuffs: { title:'Puños', cuts:{ guards:'Brazales', wraps:'Vendas', bell:'Acampanados', bands:'Anillas' } },
+  cuffs: { title:'Puños', cuts:{ none:'Sin puños', guards:'Brazales', wraps:'Vendas', bell:'Acampanados', bands:'Anillas' } },
   belt: { title:'Cintura', cuts:{ buckle:'Hebilla', bags:'Bolsas', sash:'Fajín', jewel:'Joya' } },
   skirt: { title:'Faldón', cuts:{ short:'Corto', tabard:'Tabardo', robe:'Túnica larga', tails:'Levita', petals:'En picos', strips:'Tiras' } },
   boots: { title:'Botas', cuts:{ fitted:'Ajustadas', folded:'Con vuelta', wrapped:'Vendadas', ridge:'Reforzadas' } },
 };
 
 export const garmentDyes = ['wine','ochre','pine','sea','indigo','ivory','coal','chestnut','silver','copper','gold'];
+
+const CLASS_ARMOR_TIER = {
+  fighter: 'Heavy', paladin: 'Heavy',
+  barbarian: 'Medium', cleric: 'Medium', druid: 'Medium', ranger: 'Medium',
+  bard: 'Light', rogue: 'Light', warlock: 'Light',
+  monk: 'None', wizard: 'None', sorcerer: 'None',
+};
+
+const TIER_RANK = { None: 0, Light: 1, Medium: 2, Heavy: 3 };
+
+function effectiveArmorTier(style, armor) {
+  const byClass = CLASS_ARMOR_TIER[style] ?? 'Light';
+  const byGear = TIER_RANK[armor] != null ? armor : 'None';
+  return TIER_RANK[byGear] > TIER_RANK[byClass] ? byGear : byClass;
+}
+
+const CASTER_ROBE_CLASSES = new Set(['wizard', 'sorcerer', 'warlock', 'cleric', 'druid']);
+
+// En el creador (nivel 1) solo se ofrecen prendas humildes y coherentes.
+// El catálogo completo queda disponible después en el Salón de héroes.
+const STARTER_ALLOWED_CUTS = {
+  chest: ['bare', 'plain', 'tunic'],
+  shoulders: ['none'],
+  collar: ['simple', 'scarf'],
+  cloak: ['none', 'short', 'torn'],
+  cuffs: ['none', 'wraps'],
+  belt: ['buckle', 'sash'],
+  skirt: ['short', 'tabard'],
+  boots: ['fitted', 'wrapped'],
+};
+
+const STARTER_HEAD_OPTIONS = {
+  None: ['auto', 'open', 'hood'],
+  Light: ['auto', 'open', 'hood'],
+  Medium: ['auto', 'open', 'hood'],
+  Heavy: ['auto', 'open', 'hood', 'helmet'],
+};
+
+export function starterGarmentCuts(style, armor, part, currentValue) {
+  const cuts = garments[part]?.cuts ?? {};
+  const tier = effectiveArmorTier(style, armor);
+  const allowed = new Set(STARTER_ALLOWED_CUTS[part] ?? Object.keys(cuts));
+  if (part === 'shoulders' && (tier === 'Heavy' || tier === 'Medium')) allowed.add('round');
+  if (part === 'skirt' && CASTER_ROBE_CLASSES.has(style)) allowed.add('robe');
+  const filtered = {};
+  for (const [key, label] of Object.entries(cuts)) {
+    if (allowed.has(key) || key === currentValue) filtered[key] = label;
+  }
+  return filtered;
+}
+
+export function starterHeadOptions(style, armor, allHeadOptions, currentValue) {
+  const tier = effectiveArmorTier(style, armor);
+  const allowed = new Set(STARTER_HEAD_OPTIONS[tier] ?? ['auto', 'open', 'hood']);
+  const filtered = {};
+  for (const [key, label] of Object.entries(allHeadOptions)) {
+    if (allowed.has(key) || key === currentValue) filtered[key] = label;
+  }
+  return filtered;
+}
+
+// Plantilla inicial mínima para un PJ recién creado de nivel 1:
+// piel visible sin camisa ni puños, cabeza descubierta, sin capa, sin hombreras y sin distintivos épicos.
+export function starterPaint(style) {
+  return {
+    head: 'open',
+    earrings: 'off',
+    chest: 'bare',
+    shoulders: 'none',
+    collar: 'simple',
+    cloak: 'none',
+    cuffs: 'none',
+    belt: 'buckle',
+    skirt: CASTER_ROBE_CLASSES.has(style) ? 'robe' : 'short',
+    boots: 'fitted',
+    mantle: 'none',
+    motif: 'none',
+    memento: 'none',
+  };
+}
 
 // El orden de los argumentos sigue el de las piezas del taller.
 function suit(chest,shoulders,collar,cloak,cuffs,belt,skirt,boots,accents) {
@@ -75,18 +155,29 @@ export function resolveOutfit({ style, armor, armorStyle, paint }, dye, paints) 
     shoulders: steel ?? (armor ? leather : dye),
     collar: dye, cloak:dye, cuffs: steel ?? leather, belt:leather, skirt:dye, boots:steel ?? leather,
   };
-  // Solo cambian las piezas automáticas al equipar un modelo concreto.
+  // Solo cambian las piezas automáticas al equipar un modelo concreto del SRD.
   const details = {
-    riveted:{ chest:'plain', shoulders:'round' },
-    mesh:{ chest:'strap', shoulders:'none', collar:'simple' },
-    lamellar:{ chest:'scales', shoulders:'layered' },
-    halfSuit:{ chest:'plain', shoulders:'round' },
-    fullSuit:{ chest:'fluted', shoulders:'layered', collar:'chain' },
+    quilted:  { chest:'plain', shoulders:'none', cuffs:'wraps' },
+    leather:  { chest:'strap', shoulders:'none', cuffs:'guards' },
+    riveted:  { chest:'plain', shoulders:'round', cuffs:'guards' },
+    pelt:     { chest:'cross', shoulders:'fur', cuffs:'wraps' },
+    mailShirt:{ chest:'plain', shoulders:'none', collar:'simple', cuffs:'guards' },
+    lamellar: { chest:'scales', shoulders:'layered', cuffs:'guards' },
+    cuirass:  { chest:'plain', shoulders:'none', cuffs:'guards' },
+    halfSuit: { chest:'plain', shoulders:'round', cuffs:'guards' },
+    ringed:   { chest:'strap', shoulders:'round', collar:'simple', cuffs:'guards' },
+    mesh:     { chest:'strap', shoulders:'none', collar:'simple', cuffs:'guards' },
+    splinted: { chest:'plain', shoulders:'layered', cuffs:'guards' },
+    fullSuit: { chest:'fluted', shoulders:'layered', collar:'chain', cuffs:'guards' },
   }[armorStyle];
   const outfit = {};
   for (const key of Object.keys(garments)) {
     const standard = details?.[key] ?? suit[key];
-    const cut = paint?.[key] ?? standard;
+    const starterBare = armor && details?.[key] && (
+      (key === 'chest' && paint?.[key] === 'bare')
+      || ((key === 'shoulders' || key === 'cuffs') && paint?.[key] === 'none')
+    );
+    const cut = starterBare ? standard : (paint?.[key] ?? standard);
     const color = paint?.[key+'Dye'] ?? (key==='cloak' && paint?.cloth!=='class' ? paint?.cloth : null) ?? suit.accents[key];
     outfit[key] = { cut, color: paints[color] ?? base[key], standard };
   }

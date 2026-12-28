@@ -154,7 +154,7 @@ function SelectedHero({ hero, title, campaign, onRemove, onUpdate, onEdit, look 
           <div className="hero-rank">{draft ? 'Borrador' : 'Nivel ' + hero.level} <i /> {title}</div>
           <h3>{hero.name}</h3>
         </div>
-        {(portrait || !supportsFigure()) && <PortraitEditor hero={hero} onUpdate={onUpdate} />}
+        {(portrait || !supportsFigure()) && <PortraitEditor hero={hero} visual={look.visual} onUpdate={onUpdate} />}
         {campaign && !draft && <Link className="hero-table" to={tablePath(campaign)}>
           <Sigil name={campaign.isLive ? 'fire' : 'map'} size={18} />
           <span>{campaign.name}</span>

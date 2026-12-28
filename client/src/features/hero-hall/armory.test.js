@@ -9,12 +9,26 @@ const armor=(srdIndex,category)=>({ slot:'armadura', srdIndex, armor:{category} 
 const weapon=(srdIndex,weapon={})=>({ slot:'mano-principal',srdIndex,weapon });
 
 test('el equipo visual contempla índices antiguos, categorías, genéricos y piezas sin modelo',()=>{
-  for (const [id,category,form] of [
-    ['studded-leather','Light','riveted'],['studded-leather-armor','Light','riveted'],
-    ['chain-mail','Heavy','mesh'],['scale-mail','Medium','lamellar'],
-    ['half-plate-armor','Medium','halfSuit'],['half-plate','Medium','halfSuit'],
-    ['plate-armor','Heavy','fullSuit'],['plate','Heavy','fullSuit'],
-  ]) assert.equal(visibleGear([armor(id,category)]).armorStyle,form);
+  const srdArmors = [
+    ['padded-armor','Light','quilted'], ['padded','Light','quilted'],
+    ['leather-armor','Light','leather'], ['leather','Light','leather'],
+    ['studded-leather','Light','riveted'], ['studded-leather-armor','Light','riveted'],
+    ['hide-armor','Medium','pelt'], ['hide','Medium','pelt'],
+    ['chain-shirt','Medium','mailShirt'],
+    ['scale-mail','Medium','lamellar'],
+    ['breastplate','Medium','cuirass'],
+    ['half-plate-armor','Medium','halfSuit'], ['half-plate','Medium','halfSuit'],
+    ['ring-mail','Heavy','ringed'],
+    ['chain-mail','Heavy','mesh'],
+    ['splint-armor','Heavy','splinted'], ['splint','Heavy','splinted'],
+    ['plate-armor','Heavy','fullSuit'], ['plate','Heavy','fullSuit'],
+  ];
+  for (const [id,category,form] of srdArmors) {
+    const gear = visibleGear([armor(id,category)]);
+    assert.equal(gear.armorStyle,form);
+    geometry(gear,true);
+    geometry(gear,false);
+  }
   assert.equal(visibleGear([armor('local','Light')]).armor,'Light');
   assert.equal(visibleGear([armor('local',null)]).armor,'Medium');
   assert.equal(visibleGear([weapon('local',{ weaponRange:'Ranged' })]).primary,'bow');

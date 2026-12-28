@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ALIGNMENTS } from '../../lib/dnd.js';
 import PortraitEditor from '../../features/hero-hall/PortraitEditor.jsx';
 import { inputClass, labelClass, labelTextClass } from './styles.js';
@@ -6,12 +7,20 @@ import { Showcase, supportsFigure } from '../../features/hero-hall/HeroHall.jsx'
 import { Studio } from '../../features/hero-hall/Studio.jsx';
 import { PaintControls } from '../../features/hero-hall/Workshop.jsx';
 import { appearance } from '../../features/hero-hall/appearance.js';
+import { starterPaint } from '../../features/hero-hall/wardrobe.js';
 
 function MiniatureEditor({ char, patch }) {
   // La proyección visual del servidor corresponde a la última carga. El borrador
   // ya puede tener otra especie, clase o equipo aunque aún no se haya guardado.
   const { race_index, class_index, inventory, miniature } = char;
-  const look = appearance({ race_index, class_index, inventory, miniature });
+  const isEmpty = !miniature || Object.keys(miniature).length === 0;
+  const effectiveMiniature = isEmpty ? starterPaint(class_index) : miniature;
+
+  useEffect(() => {
+    if (isEmpty) patch({ miniature: starterPaint(class_index) });
+  }, [isEmpty, class_index]);
+
+  const look = appearance({ race_index, class_index, inventory, miniature: effectiveMiniature });
   return (
     <section className="wizard-miniature" aria-label="Personalizar miniatura">
       <h3>Tu miniatura</h3>
@@ -21,11 +30,11 @@ function MiniatureEditor({ char, patch }) {
         <div className="wizard-workbench">
           <Showcase hero={char} look={look} editing />
           <div className="paint-workshop">
-            <PaintControls webGL={supportsFigure()} visual={look.visual}
+            <PaintControls webGL={supportsFigure()} visual={look.visual} starterMode
               favorites={char.miniature_favorites ?? []} setFavorites={miniature_favorites=>patch({miniature_favorites})}
               setPaint={(miniature) => patch({ miniature })} />
           </div>
-          <PortraitEditor hero={char} onUpdate={({avatar_path})=>patch({avatar_path})} />
+          <PortraitEditor hero={char} visual={look.visual} onUpdate={({avatar_path})=>patch({avatar_path})} />
         </div>
       </Studio>
     </section>

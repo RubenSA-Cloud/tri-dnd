@@ -7,7 +7,7 @@ import { api } from '../../api.js';
 import { defaults, paints, paintModel } from './palette.js';
 import { classDetails } from '../../../../shared/classDetails.mjs';
 import { CLASS_NAMES } from '../../lib/dnd.js';
-import { garments, garmentDyes, classStyle, resetWardrobe } from './wardrobe.js';
+import { garments, garmentDyes, classStyle, resetWardrobe, starterGarmentCuts, starterHeadOptions, starterPaint } from './wardrobe.js';
 
 const labels = {
   natural: 'Natural', hazel: 'Avellana', emerald: 'Esmeralda', azure: 'Azul',
@@ -155,6 +155,29 @@ function ClassDetails({ visual, choose, setRear, webGL }) {
   );
 }
 
+function StarterClothing({ visual, choose }) {
+  const paint = visual.paint ?? {};
+  const cut = paint.chest === 'plain' ? 'plain' : 'bare';
+  return (
+    <div className="wardrobe">
+      <Choice title="Camisa base" options={{ bare: 'Sin camisa (piel visible)', plain: 'Camisa básica' }}
+        value={cut} onChange={(value) => choose('chest', value)} />
+      <fieldset className="paint-swatches">
+        <legend>Color de ropa · {labels[paint.cloth ?? 'class']}</legend>
+        {['class', 'wine', 'pine', 'sea', 'indigo', 'ochre', 'ivory', 'coal'].map((color) => (
+          <button type="button" key={color} title={labels[color]} aria-label={'Ropa · ' + labels[color]}
+            aria-pressed={(paint.cloth ?? 'class') === color} onClick={() => choose('cloth', color)}>
+            <span style={{ background: paints[color] ?? 'conic-gradient(#4e688d,#902e35,#4e688d)' }} />
+          </button>
+        ))}
+      </fieldset>
+      <p className="hero-muted">
+        Aquí defines solo la apariencia base de tu personaje. Las armaduras del compendio (cuero, mallas, placas…) se muestran automáticamente al equiparlas en la ficha.
+      </p>
+    </div>
+  );
+}
+
 function Wardrobe({ visual, choose, setPaint, setRear, webGL }) {
   const {focus} = useStudio();
   const [details,setDetails] = useState(false);
@@ -193,9 +216,9 @@ function Wardrobe({ visual, choose, setPaint, setRear, webGL }) {
         </div>
         <Choice title="Corte" options={{ auto:'De clase', ...cuts }} value={paint[part] ?? 'auto'}
           onChange={setCut} />
-        <Cuts visual={visual} part={part} standard={standard} setCut={setCut} />
+        <Cuts visual={visual} part={part} standard={standard} setCut={setCut} cuts={cuts} />
         <p className="hero-muted">✦ Corte automático · {cuts[standard]}</p>
-        {cut!=='none' && <fieldset className="paint-swatches">
+        {cut!=='none' && cut!=='bare' && <fieldset className="paint-swatches">
           <legend>Tinte · {labels[paint[tint]] ?? 'Automático'}</legend>
           {['auto',...garmentDyes].map(color=>{
             const name=labels[color] ?? 'Automático';
@@ -248,10 +271,11 @@ export default function Workshop({ hero, visual, setPaint, onSave, onClose, webG
 }
 
 // El Salón confirma la pintura al guardar. El asistente la incorpora al borrador.
-export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFavorites:commitFavorites, busy = false, children }) {
+export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFavorites:commitFavorites, busy = false, starterMode = false, children }) {
   const {tab,open,focus,setCloseUp,setRear,setPortrait} = useStudio();
   const [history,setHistory] = useState([]);
   const [back,setTravel] = useState(false);
+  const restrictStarter = starterMode;
   const travel = tab==='Extras' && back;
   function setPaint(paint) {
     setPortrait(false);
@@ -283,19 +307,31 @@ export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFa
   return (
     <>
       <div className="studio-tools">
-        <button type="button" disabled={busy} onClick={()=>{setPaint(variation(visual));focus(false);}}><Sigil name="die" size={16}/>Azar</button>
+        <button type="button" disabled={busy} onClick={()=>{
+          const randomPaint = variation(visual);
+          setPaint(restrictStarter ? { ...randomPaint, ...starterPaint(visual.style) } : randomPaint);
+          focus(false);
+        }}><Sigil name="die" size={16}/>Azar</button>
         <button type="button" disabled={busy || !history.length} onClick={undo}>Deshacer</button>
         <button type="button" aria-pressed={tab==='Peana'} onClick={()=>open('Peana')}>Peana</button>
         <button type="button" aria-pressed={tab==='Favoritos'} onClick={()=>open('Favoritos')}>Favoritos</button>
       </div>
       <div className="hero-modes">
-        {Object.keys(groups).map((name) => <button key={name} onClick={() => {setTravel(false);open(name);}} aria-pressed={tab === name}>{name}</button>)}
+        {Object.keys(groups)
+          .filter((name) => !restrictStarter || ['Figura', 'Rasgos', 'Marcas', 'Cabeza', 'Atuendo'].includes(name))
+          .map((name) => (
+            <button key={name} onClick={() => {setTravel(false);open(name);}} aria-pressed={tab === name}>
+              {restrictStarter && name === 'Atuendo' ? 'Ropa base' : name}
+            </button>
+          ))}
       </div>
       <fieldset disabled={busy}>
         {tab==='Peana' && <Pedestals visual={visual} choose={choose} />}
         {tab==='Favoritos' && <Favorites visual={visual} favorites={favorites} setFavorites={setFavorites}
           labels={labels} differences={differences} apply={paint=>{setPaint(paint);focus(false);}} />}
-        {tab==='Atuendo' && <Wardrobe webGL={webGL} visual={visual} choose={choose} setPaint={setPaint} setRear={setRear} />}
+        {tab==='Atuendo' && (restrictStarter
+          ? <StarterClothing visual={visual} choose={choose} />
+          : <Wardrobe webGL={webGL} visual={visual} choose={choose} setPaint={setPaint} setRear={setRear} />)}
         {tab==='Armas' && <Armory visual={visual} choose={choose} />}
         {tab==='Extras' && <div className="extra-modes">
           <button type="button" aria-pressed={!travel} onClick={()=>{setTravel(false);focus(true);}}>Joyas</button>
@@ -311,10 +347,14 @@ export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFa
         {!travel && groups[tab]?.map(([key,label,options]) => {
           const title = dragon && key === 'nose' ? 'Hocico' : label;
           if (dragon && ['hair','hairColor','beard'].includes(key)) return null;
-          return Array.isArray(options) ? (
+          if (restrictStarter && (key === 'crown' || key === 'head')) return null;
+          const resolvedOptions = !Array.isArray(options) && key === 'head' && restrictStarter
+            ? starterHeadOptions(visual.style, visual.armor, options, selected[key])
+            : options;
+          return Array.isArray(resolvedOptions) ? (
             <fieldset key={key} className="paint-swatches">
               <legend>{title} · {labels[selected[key]]}</legend>
-              {options.map((color) => (
+              {resolvedOptions.map((color) => (
                 <button key={color} title={labels[color]} aria-label={title + ' · ' + labels[color]}
                   aria-pressed={selected[key] === color} onClick={() => choose(key,color)}>
                   <span style={{ background: paints[color] ?? (color === 'natural' ? 'conic-gradient(#875236,#fbd07c,#246461,#875236)' : 'conic-gradient(#4e688d,#902e35,#4e688d)') }} />
@@ -322,13 +362,13 @@ export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFa
               ))}
             </fieldset>
           ) : (
-            <Choice key={key} title={title} options={options} value={selected[key]} onChange={(value) => choose(key,value)} />
+            <Choice key={key} title={title} options={resolvedOptions} value={selected[key]} onChange={(value) => choose(key,value)} />
           );
         })}
         {tab==='Extras' && !travel && <p className="hero-muted">Elegir corona o pendientes descubre la cabeza. El casco, la capucha y el sombrero ocultan estas joyas.</p>}
         {tab === 'Cabeza' && <p className="hero-muted">{dragon ? 'El dracónido conserva sus escamas y cuernos.' : 'Elegir peinado descubre la cabeza para que puedas verlo.'}</p>}
         {children}
-        <button className="hero-remove" onClick={() => setPaint({})}>Restablecer apariencia</button>
+        <button className="hero-remove" onClick={() => setPaint(restrictStarter ? starterPaint(visual.style) : {})}>Restablecer apariencia</button>
       </fieldset>
     </>
   );

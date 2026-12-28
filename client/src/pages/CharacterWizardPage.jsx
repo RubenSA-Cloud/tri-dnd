@@ -6,6 +6,9 @@ import { abilityModifier, estimateHitPoints } from '../lib/dnd.js';
 import { applyRacialBonuses, mergeAutomaticSkills, raceAutomaticSkills, restoreWizardDraft, randomBuild, parseStartingEquipment } from '../lib/wizard.js';
 import { deriveWizardPreview, wizardPreviewDeltas, previewCharacter, buildWizardEquipment } from '../lib/wizardPreview.js';
 import { srdCampaignPath } from '../lib/srdCampaign.js';
+import { uploadCharacterAvatar } from '../lib/characterAvatar.js';
+import { appearance } from '../features/hero-hall/appearance.js';
+import { supportsFigure } from '../features/hero-hall/HeroHall.jsx';
 import WizardProgress from '../components/wizard/WizardProgress.jsx';
 import WizardPreview from '../components/wizard/WizardPreview.jsx';
 import StepIdentidad, { validateIdentidad } from '../components/wizard/StepIdentidad.jsx';
@@ -436,6 +439,22 @@ export default function CharacterWizardPage() {
         method: 'PUT',
         body: { hp_max: hpMax, hp_current: hpMax, status: 'complete' },
       });
+      // Si el jugador no subió retrato manual, generamos la captura épica de su miniatura 3D.
+      if (!char.avatar_path && supportsFigure()) {
+        try {
+          const { captureStandalonePortrait } = await import('../features/hero-hall/catalog.js');
+          const look = appearance({
+            race_index: char.race_index,
+            class_index: char.class_index,
+            inventory: char.inventory,
+            miniature: char.miniature,
+          });
+          const blob = await captureStandalonePortrait(look.visual);
+          if (blob) await uploadCharacterAvatar(id, blob);
+        } catch {
+          // Si falla WebGL o la subida, se conserva la ilustración de respaldo sin bloquear el cierre.
+        }
+      }
       localStorage.removeItem('tridnd_sheet_tutorial_seen');
       navigate(`/personajes/${id}?tutorial=1`);
     } catch (e) {

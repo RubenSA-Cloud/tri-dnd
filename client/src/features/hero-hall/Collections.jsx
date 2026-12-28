@@ -30,7 +30,7 @@ export function Pedestals({ visual, choose }) {
   </>;
 }
 
-export function Cuts({ visual, part, standard, setCut }) {
+export function Cuts({ visual, part, standard, setCut, cuts: providedCuts }) {
   const {catalog} = useStudio();
   const strip = useRef(null);
   const selected = visual.paint[part] ?? standard;
@@ -44,7 +44,7 @@ export function Cuts({ visual, part, standard, setCut }) {
     }
   },[selected,part,catalog]);
   if (!catalog) return null;
-  const {cuts} = garments[part];
+  const cuts = providedCuts ?? garments[part].cuts;
   // Retirar objetos que taparían la muestra. El visor principal conserva todo el equipo.
   const model = {...visual,primary:null,secondary:null};
   const paint = {...visual.paint,pack:'natural',book:undefined};
