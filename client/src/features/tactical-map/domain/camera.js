@@ -6,10 +6,12 @@
 // revés. El componente solo traduce gestos a estas dos funciones.
 
 export const TILT_INITIAL = (26 * Math.PI) / 180;
-export const TILT_MAX = 1.1; // ~63°: más allá la cámara ortográfica rasa el suelo
+export const TILT_MAX = (78 * Math.PI) / 180; // 78°: permite bajar más de 60° sin rasar ni atravesar el suelo
 export const AZIMUTH_STEP = Math.PI / 4; // 45° por pulsación de Q/E
 export const MIN_ZOOM = 8;
 export const MAX_ZOOM = 120;
+export const PAN_SPEED_PX = 520; // píxeles de pantalla por segundo al mover con WASD/flechas
+export const PAN_BOOST_MULTIPLIER = 1.9; // multiplicador al mantener Shift
 
 // Sensibilidad del arrastre, en radianes por píxel.
 const ORBIT_AZIMUTH = 0.006;
@@ -17,6 +19,78 @@ const ORBIT_TILT = 0.005;
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
+}
+
+/** Acota el objetivo de cámara a los límites del tablero con un margen cómodo. */
+export function clampCameraTarget(target, map, margin = 2) {
+  const width = Math.max(Number(map?.width) || 0, 0);
+  const height = Math.max(Number(map?.height) || 0, 0);
+  return {
+    x: clamp(target.x, -margin, width + margin),
+    z: clamp(target.z, -margin, height + margin),
+  };
+}
+
+/**
+ * Convierte un desplazamiento en píxeles de pantalla `(dx, dy)` a unidades de
+ * mundo sobre el suelo, respetando el zoom, el azimut y el escorzo `cos(tilt)`.
+ * Es la inversa exacta de `projectBoardPoint`.
+ */
+export function screenDeltaToWorld(dx, dy, zoom, view = { tilt: TILT_INITIAL, azimuth: 0 }) {
+  if (!Number.isFinite(zoom) || zoom <= 0) return { dx: 0, dz: 0 };
+  const cosT = Math.max(Math.cos(view.tilt ?? 0), 0.1);
+  const u = dx / zoom;
+  const v = dy / (zoom * cosT);
+  const cosA = Math.cos(view.azimuth ?? 0);
+  const sinA = Math.sin(view.azimuth ?? 0);
+  return {
+    dx: u * cosA + v * sinA,
+    dz: -u * sinA + v * cosA,
+  };
+}
+
+/**
+ * Calcula el nuevo objetivo de cámara para que el punto del tablero situado
+ * bajo `screenOffset` (píxeles desde el centro del canvas) permanezca quieto
+ * al cambiar de `currentZoom` a `nextZoom`.
+ */
+export function zoomTowardPoint(target, currentZoom, nextZoom, screenOffset, view = { tilt: TILT_INITIAL, azimuth: 0 }) {
+  if (!screenOffset || !Number.isFinite(currentZoom) || !Number.isFinite(nextZoom) || currentZoom <= 0 || nextZoom <= 0) {
+    return { x: target.x, z: target.z };
+  }
+  const factor = 1 - currentZoom / nextZoom;
+  if (Math.abs(factor) < 1e-9) return { x: target.x, z: target.z };
+  const shift = screenDeltaToWorld(screenOffset.x, screenOffset.y, currentZoom, view);
+  return {
+    x: target.x + shift.dx * factor,
+    z: target.z + shift.dz * factor,
+  };
+}
+
+/**
+ * Desplaza el objetivo de cámara según una dirección de pantalla `(dirX, dirY)`
+ * (por ejemplo, WASD o flechas): normaliza diagonales y mantiene una velocidad
+ * constante en píxeles de pantalla independientemente del zoom o la rotación.
+ */
+export function panByDirection(
+  target,
+  dirX,
+  dirY,
+  speedPx,
+  deltaSeconds,
+  zoom,
+  view = { tilt: TILT_INITIAL, azimuth: 0 }
+) {
+  const len = Math.hypot(dirX, dirY);
+  if (len === 0 || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) {
+    return { x: target.x, z: target.z };
+  }
+  const step = speedPx * deltaSeconds;
+  const shift = screenDeltaToWorld((dirX / len) * step, (dirY / len) * step, zoom, view);
+  return {
+    x: target.x + shift.dx,
+    z: target.z + shift.dz,
+  };
 }
 
 // Encuadre inicial según la superficie disponible: el tablero entra entre la

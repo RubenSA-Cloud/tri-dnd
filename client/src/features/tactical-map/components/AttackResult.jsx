@@ -2,7 +2,7 @@ import { awaitingDamage } from '../domain/attackFlow.js';
 
 // El resultado ocupa el mismo espacio que la confirmación de movimiento.
 // El desglose completo y las opciones manuales del DM siguen a un toque.
-export default function AttackResult({ feedback, target, attackLeft, onDetails, onDamage, onClose }) {
+export default function AttackResult({ feedback, target, attackLeft, damageHint = null, onDetails, onDamage, onClose }) {
   const pending = awaitingDamage(feedback);
   return (
     <div className="hud-context hud-panel hud-walk absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-sm border border-gold/50 bg-night-900 p-2 text-bone shadow-2xl">
@@ -14,8 +14,9 @@ export default function AttackResult({ feedback, target, attackLeft, onDetails, 
         <span className="block text-bone/70 underline">Ver desglose</span>
       </button>
       {pending ? (
-        <button onClick={onDamage} className="rounded-sm bg-blood/90 px-2 text-sm text-bone hover:bg-blood">
+        <button onClick={onDamage} className="rounded-sm bg-blood/90 px-2 py-1 text-sm text-bone hover:bg-blood">
           Tirar daño{feedback.crit ? ' crítico' : ''}
+          {damageHint && <span className="ml-1 font-mono text-xs text-bone/85">({damageHint})</span>}
         </button>
       ) : (
         <button onClick={attackLeft ? onDetails : () => onClose({ attackFinished: true })}

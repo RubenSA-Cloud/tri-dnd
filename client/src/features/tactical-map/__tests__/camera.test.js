@@ -4,13 +4,18 @@ import {
   AZIMUTH_STEP,
   TILT_INITIAL,
   TILT_MAX,
+  clampCameraTarget,
   orbitBy,
+  panByDirection,
+  projectBoardPoint,
   rotateBy,
+  screenDeltaToWorld,
   viewDegrees,
   withTilt,
   fitBoardZoom,
   combatFrame,
   combatZoom,
+  zoomTowardPoint,
 } from '../domain/camera.js';
 
 const inicial = { tilt: TILT_INITIAL, azimuth: 0 };
@@ -49,8 +54,9 @@ test('arrastrar en horizontal gira el tablero en el sentido del ratón', () => {
   assert.equal(orbitBy(inicial, 50, 0).tilt, inicial.tilt, 'girar no toca la inclinación');
 });
 
-test('la inclinación nunca se sale de sus topes', () => {
-  // Sin tope, un arrastre largo mete la cámara bajo el suelo o la deja del revés
+test('la inclinación supera los 60° y nunca se sale de sus topes', () => {
+  // Permite bajar más de 60° para ver el tablero casi a ras, sin llegar a meterse bajo el suelo
+  assert.ok(TILT_MAX > (60 * Math.PI) / 180, 'debe permitir inclinar más de 60°');
   assert.equal(orbitBy(inicial, 0, -100000).tilt, TILT_MAX);
   assert.equal(orbitBy(inicial, 0, 100000).tilt, 0);
   assert.equal(withTilt(inicial, 99).tilt, TILT_MAX);
@@ -82,4 +88,48 @@ test('en el móvil tu figura queda por encima del dock y sus avisos, también ju
   const target = combatFrame(map, viewport, hero, zoom, view);
   const y = viewport.height / 2 + (hero.z - target.z) * zoom * Math.cos(view.tilt);
   assert.ok(y <= viewport.height - 319 && y > 200, `queda en ${y}`);
+});
+
+test('screenDeltaToWorld es la inversa de projectBoardPoint incluso rotado e inclinado', () => {
+  const view = { azimuth: Math.PI / 3, tilt: 0.55 };
+  const zoom = 42;
+  const target = { x: 10, z: 7 };
+  const offset = { x: 120, y: -80 };
+  const delta = screenDeltaToWorld(offset.x, offset.y, zoom, view);
+  const projected = projectBoardPoint({ x: target.x + delta.dx, z: target.z + delta.dz }, target, zoom, view);
+  assert.ok(Math.abs(projected.x - offset.x) < 1e-9);
+  assert.ok(Math.abs(projected.y - offset.y) < 1e-9);
+});
+
+test('zoomTowardPoint mantiene quieto en pantalla el punto bajo el cursor', () => {
+  const view = { azimuth: Math.PI / 4, tilt: 0.48 };
+  const target = { x: 12, z: 9 };
+  const currentZoom = 30;
+  const nextZoom = 45;
+  const cursor = { x: 140, y: -65 };
+  const deltaBefore = screenDeltaToWorld(cursor.x, cursor.y, currentZoom, view);
+  const worldUnderCursor = { x: target.x + deltaBefore.dx, z: target.z + deltaBefore.dz };
+  const nextTarget = zoomTowardPoint(target, currentZoom, nextZoom, cursor, view);
+  const projectedAfter = projectBoardPoint(worldUnderCursor, nextTarget, nextZoom, view);
+  assert.ok(Math.abs(projectedAfter.x - cursor.x) < 1e-9);
+  assert.ok(Math.abs(projectedAfter.y - cursor.y) < 1e-9);
+});
+
+test('panByDirection normaliza diagonales y sigue la orientación actual de la cámara', () => {
+  const view = { azimuth: Math.PI / 2, tilt: 0 };
+  const zoom = 40;
+  const start = { x: 10, z: 10 };
+  const right = panByDirection(start, 1, 0, 400, 0.1, zoom, view);
+  const diagonal = panByDirection(start, 1, -1, 400, 0.1, zoom, view);
+  const distRight = Math.hypot(right.x - start.x, right.z - start.z);
+  const distDiag = Math.hypot(diagonal.x - start.x, diagonal.z - start.z);
+  assert.ok(Math.abs(distRight - distDiag) < 1e-9, 'moverse en diagonal no acelera');
+  // Con azimut 90°, ir a la derecha en pantalla avanza en −z
+  assert.ok(right.z < start.z && Math.abs(right.x - start.x) < 1e-9);
+});
+
+test('clampCameraTarget acota el desplazamiento al margen del tablero', () => {
+  const map = { width: 20, height: 15 };
+  assert.deepEqual(clampCameraTarget({ x: -10, z: 30 }, map, 2), { x: -2, z: 17 });
+  assert.deepEqual(clampCameraTarget({ x: 8, z: 6 }, map, 2), { x: 8, z: 6 });
 });

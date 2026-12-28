@@ -19,6 +19,7 @@ import { isWielded, unarmedSlot } from '../domain/weaponSlots.js';
 import AdjustRoll from '../../../components/AdjustRoll.jsx';
 import DragonAim from './DragonAim.jsx';
 import { awaitingDamage, canStartAttack, flurryOnly, hasAttackLeft, visibleAttackRows } from '../domain/attackFlow.js';
+import { describeCharacterAttack } from '../domain/attackSummary.js';
 
 // Chips con los d20 de la tirada: con ventaja/desventaja se ven los dos
 // dados y el descartado queda tachado; el 20 natural en dorado, el 1 en rojo
@@ -308,10 +309,21 @@ export default function AttackPanel({
 
   if (feedback?.type === 'attack' && !expanded && !busy && !rolling && !error) {
     const row = rows.find((item) => item.id === feedback.weaponId);
-    if (row) return (
-      <AttackResult feedback={feedback} target={feedback.zone ? { ...target, name: target.name + ' · ' + feedback.zone } : target} attackLeft={attackLeft}
-        onDetails={() => setExpanded(true)} onDamage={() => damage(row)} onClose={onClose} />
-    );
+    if (row) {
+      const info = char ? describeCharacterAttack(char, row, { thrown: Boolean(feedback.thrown) }) : null;
+      const damageHint = info ? (feedback.crit && info.critFormula ? info.critFormula : info.damageFormula) : null;
+      return (
+        <AttackResult
+          feedback={feedback}
+          target={feedback.zone ? { ...target, name: target.name + ' · ' + feedback.zone } : target}
+          attackLeft={attackLeft}
+          damageHint={damageHint}
+          onDetails={() => setExpanded(true)}
+          onDamage={() => damage(row)}
+          onClose={onClose}
+        />
+      );
+    }
   }
 
   return (
@@ -380,6 +392,12 @@ export default function AttackPanel({
               : automaticEffects.advantage === 'dis'
                 ? automaticEffects.disadvantageReasons
                 : [];
+          const summary = describeCharacterAttack(char, row, {
+            thrown,
+            geometry,
+            advantage: automaticEffects.advantage,
+          });
+          const pendingDamageHint = fb?.crit && summary.critFormula ? summary.critFormula : summary.damageFormula;
           return (
             <div
               key={row.id}
@@ -387,7 +405,7 @@ export default function AttackPanel({
                 row === armed ? 'border-gold/60 bg-gold/5' : 'border-bone/10 bg-night-950/60'
               }`}
             >
-              <div className="flex items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                 <span className="text-sm font-medium">
                   {row.name}
                   {!proficient && (
@@ -401,11 +419,34 @@ export default function AttackPanel({
                     </span>
                   )}
                 </span>
-                <span className="font-mono text-xs text-bone/60">
-                  {formatModifier(bonus)}
-                  {row.unarmed ? ` · ${row.damageLabel}` : ` · ${row.weapon.damageDice}`}
-                </span>
+                <span className="text-[0.7rem] text-bone/60">{summary.mode}</span>
               </div>
+              <dl className="mt-1.5 space-y-0.5 rounded-sm border border-bone/10 bg-night-900/55 px-2 py-1.5 text-[0.72rem] leading-snug text-bone/75">
+                <div className="flex flex-wrap items-baseline gap-x-1.5">
+                  <dt className="text-bone/50">Impacto:</dt>
+                  <dd>
+                    <span className="font-mono text-bone/95">{summary.hitFormula}</span>{' '}
+                    <span className="text-bone/55">({summary.hitBreakdown}) · contra CA</span>
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-baseline gap-x-1.5">
+                  <dt className="text-bone/50">Daño:</dt>
+                  <dd title={summary.damageBreakdown}>
+                    <span className="font-mono text-bone/95">
+                      {summary.damageFormula}
+                      {summary.damageType ? ` ${summary.damageType}` : ''}
+                    </span>
+                    {summary.damageRange && (
+                      <span className="text-bone/60"> ({summary.damageRange.label})</span>
+                    )}
+                    {summary.critFormula && (
+                      <span className="text-gold/75">
+                        {' '}· crítico <span className="font-mono">{summary.critFormula}</span>
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
               {canThrow && showAttackControls && (
                 <div className="mt-1.5 flex gap-1 text-[0.65rem]">
                   <button
@@ -489,7 +530,8 @@ export default function AttackPanel({
                         disabled={busy}
                         className="mt-2 w-full rounded-sm bg-blood/80 px-3 py-1.5 text-xs font-medium text-bone hover:bg-blood disabled:opacity-40"
                       >
-                        Paso 2 → Tirar daño{fb.crit ? ' crítico' : ''}
+                        Paso 2 → Tirar daño{fb.crit ? ' crítico' : ''}{' '}
+                        <span className="font-mono text-bone/85">({pendingDamageHint})</span>
                       </button>
                     )}
                   </motion.div>

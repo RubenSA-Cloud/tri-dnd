@@ -1198,11 +1198,9 @@ export default function TacticalMap({
   }
 
   // Inclinación de la cámara por escalones: de cenital (0°, plano puro) a
-  // 46° (el tablero se ve claramente en escorzo). Con la cámara ortográfica
-  // el suelo se comprime cos(ángulo) en vertical: a 22° era solo un 7% y no
-  // se apreciaba, por eso los pasos suben hasta ángulos que sí se notan.
-  // El índice inicial (26°) debe coincidir con el tilt inicial de TacticalCamera.
-  const TILT_STEPS_DEG = [0, 15, 26, 36, 46];
+  // 78° (vista baja de miniaturas, superando los 60°). El índice inicial (26°)
+  // debe coincidir con el tilt inicial de TacticalCamera.
+  const TILT_STEPS_DEG = [0, 15, 26, 38, 52, 65, 78];
   const [tiltIndex, setTiltIndex] = useState(2);
   // La cámara puede quedar en un ángulo intermedio si el jugador orbita con el
   // ratón; entonces el escalón más cercano es el punto de partida del siguiente

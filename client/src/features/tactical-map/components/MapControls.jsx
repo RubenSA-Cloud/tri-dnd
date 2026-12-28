@@ -157,7 +157,11 @@ export default function MapControls({
         </div>
       )}
 
-      <div className={PANEL} aria-label="Cámara" title="Arrastra con el botón derecho para orbitar; con dos dedos en móvil">
+      <div
+        className={PANEL}
+        aria-label="Cámara"
+        title="WASD o flechas para mover (Shift más rápido) · Arrastra para desplazar · Botón derecho (o dos dedos) para orbitar · Rueda para zoom hacia el cursor"
+      >
         <p className="tactical-control-heading tactical-camera-heading">Cámara</p>
         <button
           type="button"
