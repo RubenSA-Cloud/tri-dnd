@@ -20,15 +20,13 @@ import {
   withTilt,
   zoomTowardPoint,
 } from '../domain/camera.js';
-import { CAMERA_PAN_KEYS, isTypingTarget } from '../domain/shortcuts.js';
+import { CAMERA_PAN_KEYS, isTypingTarget, pansCamera } from '../domain/shortcuts.js';
 import { useRoom } from '../../../store/socket.js';
 
 import { cinematicPose, duelFrame, tremor } from '../domain/cinematic.js';
 import { attackReaction } from '../domain/tokenMotion.js';
 import { inView } from '../domain/offTurn.js';
 import { gridToWorld } from '../domain/grid.js';
-
-const ALL_PAN_KEYS = new Set(Object.values(CAMERA_PAN_KEYS).flat());
 
 // Orientación (inclinación y azimut) y sus topes viven en domain/camera.js:
 // el comando 'tilt' trae el ángulo elegido en radianes (0 = cenital puro) y
@@ -325,6 +323,9 @@ export default function TacticalCamera({ map, command, onViewChange, intensity, 
           inView(point, targetRef.current, cameraRef.current.zoom, viewRef.current, size)) return;
       if (autoCombat) {
         combatFocus.current = { ...point, titan: command.titan };
+        // El encuadre del turno manda sobre un «centrar» que siguiera en marcha.
+        zoomGoalRef.current = null;
+        zoomAnchorRef.current = null;
         if (command.titan) cameraRef.current.zoom = titanZoom(map, size);
         else {
           if (reframe) cameraRef.current.zoom = combatZoom(map, size, viewRef.current);
@@ -353,6 +354,11 @@ export default function TacticalCamera({ map, command, onViewChange, intensity, 
 
   // Desplazamiento continuo con WASD / flechas (Shift acelera)
   useEffect(() => {
+    let lastPressed = null;
+    function onPress(event) {
+      lastPressed = event.target;
+    }
+
     function onKeyDown(event) {
       if (event.key === 'Shift') {
         panBoostRef.current = true;
@@ -362,7 +368,7 @@ export default function TacticalCamera({ map, command, onViewChange, intensity, 
       if (isTypingTarget(event.target) || event.target?.getAttribute?.('role') === 'tab') return;
       if (useRoom.getState().combatSummary) return;
       const key = event.key?.toLowerCase();
-      if (!ALL_PAN_KEYS.has(key)) return;
+      if (!key || !pansCamera(key, event.target, lastPressed)) return;
       event.preventDefault();
       panKeysRef.current.add(key);
       panBoostRef.current = Boolean(event.shiftKey);
@@ -385,11 +391,13 @@ export default function TacticalCamera({ map, command, onViewChange, intensity, 
       panBoostRef.current = false;
     }
 
+    window.addEventListener('pointerdown', onPress, true);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', clearKeys);
     document.addEventListener('visibilitychange', clearKeys);
     return () => {
+      window.removeEventListener('pointerdown', onPress, true);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', clearKeys);

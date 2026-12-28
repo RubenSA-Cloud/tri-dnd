@@ -8,6 +8,7 @@ import {
   isTypingTarget,
   keyLabel,
   matchShortcut,
+  pansCamera,
   weaponKey,
 } from '../domain/shortcuts.js';
 
@@ -107,4 +108,20 @@ test('las armas se resuelven con la tabla ampliada del hotbar', () => {
 
 test('acepta una tabla de atajos propia', () => {
   assert.equal(matchShortcut(evento({ key: 'q' }), { rotar: 'q' }), 'rotar');
+});
+
+test('las flechas desplazan el panel en uso y WASD sigue moviendo la cámara', () => {
+  const styleOf = (node) => ({ overflowY: node.overflowY ?? 'visible' });
+  const body = { tagName: 'BODY' };
+  const panel = { tagName: 'DIV', scrollHeight: 900, clientHeight: 300, overflowY: 'auto', parentElement: body, isConnected: true };
+  const texto = { tagName: 'P', scrollHeight: 20, clientHeight: 20, parentElement: panel, isConnected: true };
+  const tablero = { tagName: 'CANVAS', scrollHeight: 300, clientHeight: 300, parentElement: body, isConnected: true };
+  assert.equal(pansCamera('arrowdown', texto, null, styleOf), false, 'foco dentro del panel');
+  assert.equal(pansCamera('arrowdown', body, texto, styleOf), false, 'texto pulsado, sin foco');
+  assert.equal(pansCamera('s', texto, texto, styleOf), true);
+  assert.equal(pansCamera('arrowdown', body, tablero, styleOf), true, 'de vuelta al tablero');
+  assert.equal(pansCamera('arrowdown', body, { ...texto, isConnected: false }, styleOf), true, 'el panel ya se cerró');
+  assert.equal(pansCamera('arrowdown', body, null, styleOf), true);
+  assert.equal(pansCamera('arrowdown', { ...texto, parentElement: { ...panel, scrollHeight: 300 } }, null, styleOf), true, 'sin nada que desplazar');
+  assert.equal(pansCamera('x', body, null, styleOf), false);
 });
