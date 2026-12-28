@@ -12,7 +12,8 @@ import { classLevelRow } from '../src/services/classProgression.js';
 runMigrations();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const BASE = 'https://www.dnd5eapi.co';
+// Las pruebas apuntan a una API local con datos mínimos.
+const BASE = process.env.TRIDND_SRD_API || 'https://www.dnd5eapi.co';
 const CONCURRENCY = 8;
 const REQUEST_TIMEOUT_MS = 20_000;
 

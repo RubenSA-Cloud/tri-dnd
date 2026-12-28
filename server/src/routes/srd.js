@@ -20,6 +20,7 @@ import {
 } from '../services/customLibrary.js';
 import { campaignDmForMember, visibleCustomOwnerIds } from '../services/customLibraryAccess.js';
 import { resolveCombatProficiencies } from '../services/classProficiencies.js';
+import { raceProficiencyChoices } from '../services/raceProficiencies.js';
 import { classLevel, classProgression } from '../services/classProgression.js';
 
 export const srdRouter = Router();
@@ -524,6 +525,9 @@ srdRouter.get('/:category/:idx', (req, res) => {
     const { weaponProficiencies, armorProficiencies } = resolveCombatProficiencies(entry.data.proficiencies);
     entry.data.weapon_proficiencies_resolved = weaponProficiencies;
     entry.data.armor_proficiencies_resolved = armorProficiencies;
+  }
+  if (category === 'races' && entry.data) {
+    entry.data.proficiency_choices_resolved = raceProficiencyChoices(entry.data);
   }
   res.json(entry);
 });

@@ -325,10 +325,11 @@ completo y rebanada en **[MINIATURA-3D.md](MINIATURA-3D.md)** (rebanada vertical
 
 ### 4.16 Notas de la Fase 5b (creador de personaje)
 - **Habilidades a elegir que concede la especie** (la «Versatilidad» del semielfo son dos
-  habilidades a elegir): el asistente solo aplica las habilidades fijas de la especie. Las
-  opcionales (`starting_proficiency_options` en dnd5eapi) ni siquiera llegan al SQLite con
-  `sync-srd`, así que hoy nadie las concede. Es una regla del SRD que falta, no un cambio de
-  presentación: entra con una fase propia (sincronizar el campo + elección en el creador).
+  habilidades a elegir): el asistente solo aplica las habilidades fijas de la especie. La API ya
+  no las trae en la especie (`starting_proficiency_options`) sino en el rasgo
+  (`traits/skill-versatility` → `proficiency_choices`), que `sync-srd` sí guarda. Desde #58,
+  `GET /api/srd/races/:idx` las expone normalizadas en `data.proficiency_choices_resolved`.
+  Falta la elección en el creador y su validación en servidor (#59): hoy nadie las concede.
 - **Rasgos de clase con variantes** (estilos de combate del guerrero): el creador los enseña
   agrupados bajo su rasgo padre, pero la elección sigue haciéndose desde la ficha como texto
   libre, porque los rasgos narrativos no tienen motor de efectos.
