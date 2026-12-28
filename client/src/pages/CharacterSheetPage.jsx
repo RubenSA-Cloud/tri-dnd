@@ -52,7 +52,6 @@ import EquipmentPanel from '../components/sheet/EquipmentPanel.jsx';
 import { SheetPanel, SheetTabs } from '../components/sheet/SheetTabs.jsx';
 import { HudIcon } from '../features/tactical-map/icons/HudIcon.jsx';
 import { NightScene } from '../features/main-menu/GameArt.jsx';
-import '../components/wizard/wizard.css';
 import '../components/sheet/sheet.css';
 
 const inputClass =

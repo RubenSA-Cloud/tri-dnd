@@ -190,7 +190,7 @@ La segunda medición usa el encuentro real de La caldera del Primordial, solo co
 
 El navegador limita a 60 FPS, así que la tabla no dice cuánto margen queda. Los totales no se comparan con los de la escena sintética, que tiene catorce figuras. Falta medir la memoria tras desmontar la escena y un teléfono físico.
 
-## Primera entrega local · figuras de sobremesa
+## Figuras de sobremesa
 
 En `client/src/features/hero-hall/`, el Salón y el tablero comparten una escultura procedural de Three.js. Cada figura combina las piezas en una única geometría con pigmentos por vértice. El tablero reduce los segmentos, omite ornamentos menores y reutiliza la peana de juego y sus indicadores. La peana sigue el desplazamiento del token. Los huesos de la figura articulan el paso, el gesto de ataque, el lanzamiento y la reacción al impacto. Al caer se recupera el marcador con su estado.
 
@@ -198,7 +198,95 @@ El Salón ofrece «Animar» para probar la figura sin emitir acciones. Con movim
 
 La migración 80 añade `characters.miniature`. Solo almacena las opciones cosméticas validadas. El servidor obtiene la especie y las formas del equipo de la ficha. `tableMiniature` proyecta únicamente rasgos visibles en los PJ permitidos por la niebla. Se puede desactivar la representación 3D por dispositivo desde Cámara.
 
-Quedan pendientes la personalización desde el asistente de creación, el retrato generado automáticamente y la validación del objetivo de rendimiento en dispositivos físicos. El diseño de las fases siguientes se conserva como referencia.
+El paso «Identidad» del creador reutiliza la figura y los controles del Salón. La vista previa muestra la especie, la clase y el equipo del borrador actual. El asistente guarda el aspecto con el borrador. En el Salón hay que pulsar «Guardar miniatura» para confirmar los cambios. Sin WebGL se muestra el retrato y se conservan los controles de personalización.
+
+«Figura» permite elegir entre seis complexiones. «Rasgos» combina forma de la cara, ojos, nariz y color del iris. La elección natural omite la clave correspondiente (`face`, `eyes`, `nose` o `eyeColor`) para seguir los valores de la especie, también en personajes anteriores. «Cabeza» ofrece diez peinados y descubre la cabeza al elegir uno. Los dracónidos personalizan el hocico y conservan sus escamas y cuernos sin controles de pelo ni barba.
+
+Las figuras humanoides usan secciones elípticas para modelar la cara, la ropa y la armadura. `portrait.js` construye la cabeza y `outfit.js` adapta el cuerpo y las prendas a la estatura, la complexión y el equipo. La capa y los faldones reparten el movimiento entre el torso, las caderas y la base. El tablero conserva el esqueleto y simplifica los adornos. Las pruebas limitan estas figuras a 5 000 triángulos en el tablero y 30 000 en el Salón y el creador.
+
+«Atuendo» permite combinar el corte y el tinte de ocho piezas. Cada clase tiene un conjunto inicial en `wardrobe.js`. Las piezas sin personalizar siguen la clase y la armadura equipada. El torso conserva la base de tela, cuero, láminas o placas según el equipo. Las escamas y las acanaladuras son adornos. Ninguna selección cambia el inventario o la CA.
+
+| Pieza | Clave de corte | Ejemplos |
+|---|---|---|
+| Torso | `chest` | Jubón, arnés, escamas, acanalado |
+| Hombros | `shoulders` | Pieles, hojas, hombreras escalonadas |
+| Cuello | `collar` | Pañuelo, gola, medallón |
+| Capa | `cloak` | Larga, corta, de un lado, desgarrada, sin capa |
+| Puños | `cuffs` | Brazales, vendas, mangas acampanadas |
+| Cintura | `belt` | Bolsas, fajín, joya |
+| Faldón | `skirt` | Túnica, levita, tiras, tabardo |
+| Botas | `boots` | Ajustadas, con vuelta, vendadas, reforzadas |
+
+Cada tinte añade `Dye` a la clave de su pieza. «De clase» y «Automático» eliminan la excepción de corte y de tinte respectivamente. «Restaurar atuendo de clase» elimina las excepciones de las ocho piezas y conserva el aspecto físico y la pintura general. La opción de tela en «Pintura» conserva la clave histórica `cloth`. Un tinte de pieza tiene precedencia sobre el general.
+
+«Rasgos» y «Cabeza» acercan la cámara a la altura de la cabeza. «Figura», «Atuendo», «Armas» y «Pintura» recuperan el encuadre completo. Se puede girar la miniatura y cambiar el encuadre manualmente con «Rostro» y «Cuerpo». El encuadre es local y no se guarda en la ficha.
+
+#### Armaduras, armas y materiales · #177, bloque 1
+
+El borrador y la proyección pública del servidor comparten `shared/miniatureGear.mjs`. La silueta se resuelve por índice del equipo real, categoría, modelo genérico y, si falta una ranura representable, se omite. La mesa recibe claves visuales acotadas. Los nombres, las cantidades y los identificadores del inventario permanecen en la ficha.
+
+| Armadura equipada | Rasgos reconocibles |
+|---|---|
+| Cuero tachonado | Filas de remaches alternos sobre cuero |
+| Cota de malla | Eslabones en cuerpo y mangas, con borde ondulado bajo el faldón corto |
+| Escamas | Hileras de escamas superpuestas y hombreras escalonadas |
+| Semiplacas | Peto redondeado sujeto por correas sobre abdomen de cuero |
+| Placas completas | Gorguera rígida, hombreras anchas y visor automático |
+
+El acabado de una pieza personalizada prevalece sobre su corte automático. En «Cabeza» se pueden probar casco nasal, yelmo cerrado, penacho, capucha, capucha embozada y máscara. Descubrir la cabeza conserva el equipo y sus efectos.
+
+En «Armas» la opción «Según pose» guarda el arma en Reposo y la muestra en la mano en Guardia y Avance. También se puede fijar la presentación. Las hojas se envainan en la cadera y las demás armas se sujetan a la espalda. El escudo equipado se mantiene en la mano secundaria y permite escoger forma y tinte. El carcaj es un adorno opcional del arco y no comunica la cantidad de munición. El grimorio solo se muestra si está en el inventario y su dueño elige llevarlo al cinto. La preferencia se conserva en la ficha al perder el libro y el servidor omite la opción de la vista pública mientras falte.
+
+`finishes.js` distingue el acabado por vértice dentro de una única malla. La tela, el cuero y el metal mantienen distinta rugosidad en el Salón y en el tablero. El detalle fino de tejido y eslabones queda reservado al primer plano. Para comparar, usar la misma especie, clase, pose, luz y cámara y alternar las cinco armaduras con cortes automáticos. Revisar también el perfil y la espalda con el arma guardada.
+
+#### Accesorios y personalidad · #177, bloque 2
+
+En el Salón y en Identidad, **Rasgos** combina edad aparente y expresión con la forma de cara, ojos y nariz u hocico. **Marcas** superpone cicatriz, tatuaje, pecas y pintura facial. El pigmento se aplica a la pintura de guerra. La tinta del tatuaje se aclara sobre piel oscura. Las marcas usan coordenadas de la cara en reposo y siguen el movimiento de la cabeza. Las pecas y líneas de expresión finas se reservan al modelo detallado.
+
+**Cabeza** permite cubrir el ojo izquierdo o derecho del personaje. En **Extras → Joyas** se eligen pendientes, corona, collar y gema. Al elegir corona o pendientes se descubre la cabeza. Un casco, capucha o sombrero posterior los oculta y conserva la selección. Los collares sustituyen al medallón del atuendo mientras estén activos.
+
+**Extras → Viaje** gira la vista hacia la mochila y vuelve al frente al cambiar el cinturón. La mochila, las bolsas y los frascos se sujetan al torso. El grimorio visible se reserva un lado del cinturón. Son opciones de aspecto guardadas en `miniature`. Los adornos no conceden objetos ni información sobre el inventario. Se mantienen una malla y los límites de 5 000 triángulos en el tablero y 30 000 en la vista detallada.
+
+Para revisar, alternar guardia, avance y reposo y girar las nueve especies de frente, perfil y espalda. Probar pendientes con pelo largo, parche con barba, corona con cuernos, carcaj y manta con capa, cola y armas guardadas. Comprobar manos y peana al animar.
+
+#### Identidad de las doce clases · #177, bloque 3
+
+En **Atuendo → Distintivos**, ✦ indica el valor que sigue a la clase. Se puede fijar o quitar por separado el realce de los hombros, el motivo del pecho y el adorno que se lleva al cinto o a la espalda. Cambiar de clase actualiza los valores automáticos. «Restaurar atuendo de clase» elimina las excepciones de los tres distintivos y de las ocho prendas, incluidos sus tintes. Conserva cara, marcas, cabeza, accesorios de viaje, paleta y equipo.
+
+| Clase | Rasgos reconocibles |
+| --- | --- |
+| Bárbaro | Pieles, colmillos y trofeos de hueso |
+| Bardo | Plumas, bordado y laúd. También se puede elegir flauta de Pan |
+| Brujo | Astas oscuras, ojo y runa |
+| Clérigo | Estola, medallón, sol y sello |
+| Druida | Ramas, pétalos y flor |
+| Explorador | Capa de viaje, hojas y carcaj con arco |
+| Guerrero | Guardas, acanalado, hombreras escalonadas y tiras |
+| Hechicero | Cuello alzado, cristales, glifo y joya |
+| Mago | Sombrero, prisma y pergaminos. El grimorio requiere inventario y elección expresa |
+| Monje | Solapas cruzadas, vendas, nudo y cintas de fajín |
+| Paladín | Alas, tabardo heráldico y espada alada |
+| Pícaro | Embozo, distintivo de dagas cruzadas y ganzúas |
+
+El laúd es ornamental, al igual que las ganzúas y las dagas bordadas. Las armas de mano y enfundadas dependen del equipo. Las prendas y distintivos se añaden a la misma malla. El tablero conserva el contorno con menos segmentos en adornos, dedos y articulaciones. Los emblemas de campaña se han reservado para otra entrega.
+
+**Comparación visual** con la misma especie humana, pose de guardia, equipo vacío, cámara e iluminación por serie. [Antes en el tablero](capturas/clases-antes.png) · [Después en el tablero con idénticos tintes](capturas/clases-tablero.png) · [Taller con colores de clase](capturas/clases-taller.png). Son capturas de la geometría procedural y sus materiales, sin imágenes de jugadores.
+
+[Armaduras a la misma luz](capturas/armaduras-3d.png) · [Versión de tablero](capturas/armaduras-tablero.png) · [Armas y escudos](capturas/armas-y-escudos.png) · [Marcas y expresiones](capturas/personalidad.png) · [Equipo de viaje y poses](capturas/equipo-viaje.png). Para repetir la revisión de las nueve especies, combinar constituciones y poses y girar la cámara de frente, perfil y espalda. [Humano, enano y elfo](capturas/vistas0.png) · [Semielfo, gnomo y mediano](capturas/vistas3.png) · [Semiorco, tiefling y dracónido](capturas/vistas6.png).
+
+#### Prueba de cambios de escena · #93 y #99, 27-dic-2026
+
+Compilación de producción en local, Windows, Chromium 151.0.7922.34 y GeForce RTX 5060 Laptop (D3D11), 1440 × 900. Se usó el escenario de cuatro PJ y diez enemigos de `TRIDND_BENCH=1` en `e2e/primordial.spec.js` con el dragón normal y cámara fija. En la misma pestaña, medir cinco segundos en cada modo con Cámara → Miniaturas 3D, volver al modo 3D y alternar diez veces entre Salón y tablero sin recargar la página. Contar llamadas a `drawElements` y esperar al desmontaje antes de leer `Runtime.getHeapUsage` tras una recolección de basura.
+
+| Vista | FPS | Llamadas indexadas por fotograma | Triángulos indexados |
+| --- | ---: | ---: | ---: |
+| 3D inicial | 60 | 175 | 72 582 |
+| Retratos 2D | 60 | 161 | 11 998 |
+| 3D tras diez vueltas | 60 | 175 | 72 582 |
+
+Antes de liberar los arrays de cada escultura al desmontar, el almacenamiento externo de V8 en el tablero pasó de 6 322 a 16 250 KiB del primer al décimo ciclo. Tras el ajuste, los diez ciclos dieron 5 219 KiB en el tablero y 3 569 KiB en el Salón. Al abrir la ficha y esperar cinco segundos quedaron 2 471 KiB y cero lienzos. El heap JS del tablero sí aumentó de 14 752 a 18 560 KiB. Queda por investigar en #99. Estas cifras miden el navegador, sin medir la memoria de vídeo ni el rendimiento de un móvil físico.
+
+Quedan pendientes el retrato generado automáticamente a partir de la miniatura y la validación del objetivo de rendimiento en dispositivos físicos. El diseño de las fases siguientes se conserva como referencia.
 
 - Visión y backlog arquitectónico: [ARQUITECTURA.md](ARQUITECTURA.md)
 - Rebanada vertical **1** (reglas/equipo): [VERTICAL-SLICE.md](VERTICAL-SLICE.md)

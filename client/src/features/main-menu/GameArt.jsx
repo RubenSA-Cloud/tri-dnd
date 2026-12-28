@@ -26,7 +26,7 @@ export function Sigil({ name, size = 22 }) {
 }
 
 // Dos alas de dragón enmarcan el dado. El sello se repite al entrar en la mesa.
-function Crest() {
+export function Crest() {
   const gold = useId();
   return (
     <svg className="game-crest" aria-hidden="true" viewBox="0 0 280 88">

@@ -1,13 +1,51 @@
+import { classDetails } from '../../../shared/classDetails.mjs';
+import { hasBook, visibleGear } from '../../../shared/miniatureGear.mjs';
+
 // La miniatura pública solo describe la forma y pintura visibles.
 // Nunca serializar los objetos, sus nombres ni identificadores de contenido privado.
+const garmentDyes = ['wine','ochre','pine','sea','indigo','ivory','coal','chestnut','silver','copper','gold'];
 const OPTIONS = {
-  physique: ['slim', 'regular', 'stout'],
+  ...Object.fromEntries(Object.entries(classDetails).map(([key,part])=>[key,Object.keys(part.options)])),
+  chest: ['plain','strap','cross','tunic','vest','herald','scales','fluted'],
+  shoulders: ['none','round','layered','fur','leaf','puff','spire'],
+  collar: ['simple','scarf','high','ruff','chain'],
+  cloak: ['none','long','short','side','torn'],
+  cuffs: ['guards','wraps','bell','bands'],
+  belt: ['buckle','bags','sash','jewel'],
+  skirt: ['short','tabard','robe','tails','petals','strips'],
+  boots: ['fitted','folded','wrapped','ridge'],
+  chestDye: garmentDyes, shouldersDye: garmentDyes, collarDye: garmentDyes, cloakDye: garmentDyes,
+  cuffsDye: garmentDyes, beltDye: garmentDyes, skirtDye: garmentDyes, bootsDye: garmentDyes,
+  physique: ['slim', 'regular', 'stout', 'athletic', 'broad', 'curvy'],
   height: ['short', 'normal', 'tall'],
   skin: ['ivory', 'sand', 'umber', 'ebony', 'jade', 'ash', 'copper', 'wine'],
-  hair: ['cropped', 'braid', 'mane', 'crest', 'bald'],
+  face: ['round', 'square', 'long', 'heart', 'angular'],
+  age: ['young','mature','elder'],
+  expression: ['smile','smirk','stern','worried'],
+  scar: ['brow','cheek','claw'],
+  tattoo: ['rune','moon','stars'],
+  freckles: ['light','dense','off'],
+  warpaint: ['stripe','claws','eyes','sun'],
+  ink: ['wine','coal','ivory','sea','indigo','ochre','pine','copper'],
+  earrings: ['off','stud','ring','drop'],
+  patch: ['left','right'],
+  crown: ['diadem','royal','laurel'],
+  necklace: ['amulet','torc','beads'],
+  gem: ['emerald','azure','amber','violet','ice','ruby'],
+  pack: ['satchel','hiker','expedition'],
+  pouches: ['purse','vials','mixed'],
+  eyes: ['round', 'almond', 'narrow', 'downturned'],
+  eyeColor: ['hazel', 'emerald', 'azure', 'amber', 'violet', 'ice', 'ruby'],
+  nose: ['fine', 'broad', 'snub', 'aquiline', 'button'],
+  hair: ['cropped', 'braid', 'mane', 'crest', 'bald', 'curls', 'bun', 'pony', 'bob', 'swept'],
   hairColor: ['coal', 'chestnut', 'auburn', 'wheat', 'silver', 'snow'],
   beard: ['none', 'short', 'long'],
-  head: ['open', 'hood', 'auto'],
+  head: ['open', 'hood', 'auto', 'helmet', 'visor', 'plume', 'cowl', 'mask'],
+  carry: ['hand','stowed'],
+  quiver: ['hide','show'],
+  book: ['show'],
+  shieldStyle: ['kite','tower'],
+  shieldDye: garmentDyes,
   cloth: ['class', 'wine', 'pine', 'sea', 'indigo', 'ochre', 'ivory', 'coal'],
   trim: ['gold', 'silver', 'copper'],
   base: ['slate', 'moss', 'sand', 'snow'],
@@ -22,30 +60,15 @@ export function validMiniature(value) {
 const races = ['human','elf','half-elf','dwarf','gnome','halfling','half-orc','tiefling','dragonborn'];
 const classes = ['fighter','wizard','warlock','bard','barbarian','druid','rogue','ranger','sorcerer','cleric','paladin','monk'];
 
-function held(item) {
-  if (!item?.weapon) return null;
-  const id = typeof item.srdIndex === 'string' ? item.srdIndex : '';
-  if (id.includes('crossbow')) return 'crossbow';
-  if (id.endsWith('bow')) return 'bow';
-  if (/axe|halberd/.test(id)) return 'axe';
-  if (/hammer|maul|mace|club|flail|morningstar/.test(id)) return 'hammer';
-  if (/spear|javelin|pike|lance|glaive|trident/.test(id)) return 'spear';
-  if (id.includes('staff')) return 'staff';
-  if (/dagger|knife/.test(id)) return 'dagger';
-  return item.weapon.weaponRange === 'Ranged' ? 'bow' : 'sword';
-}
-
 export function tableMiniature(row) {
   const inventory = JSON.parse(row.inventory || '[]');
   const paint = JSON.parse(row.miniature || '{}');
-  const slot = (key) => Array.isArray(inventory) && inventory.find((item) => item?.slot === key);
-  const armor = slot('armadura')?.armor;
+  const visible = validMiniature(paint) ? paint : {};
+  if (!hasBook(inventory)) delete visible.book;
   return {
-    paint: validMiniature(paint) ? paint : {},
+    paint: visible,
     race: races.includes(row.race_index) ? row.race_index : 'human',
     style: classes.includes(row.class_index) ? row.class_index : null,
-    primary: held(slot('mano-principal')),
-    secondary: slot('escudo')?.armor ? 'shield' : held(slot('mano-secundaria')),
-    armor: !armor ? null : ['Light','Medium','Heavy'].includes(armor.category) ? armor.category : 'Medium',
+    ...visibleGear(inventory),
   };
 }

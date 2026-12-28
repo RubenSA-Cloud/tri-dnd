@@ -155,16 +155,58 @@
   @keyframes hall-arrive { from { opacity: .25; } to { opacity: 1; } }
 }
 
-.paint-workshop { min-width: 0; }
+.paint-workshop { min-width: 0; container-type: inline-size; }
 .paint-workshop h3 { font: 600 1.65rem var(--font-display); overflow-wrap: anywhere; }
-.paint-workshop .hero-modes { margin: .8rem 0; flex-wrap: wrap; }
-.paint-workshop label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-block: .6rem; }
-.paint-workshop select { min-width: 0; width: 58%; border: 1px solid var(--etched); padding: .52rem; }
+.paint-workshop > fieldset { min-width: 0; }
+.paint-workshop .hero-modes { margin: .8rem 0; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .2rem; }
+.paint-workshop .hero-modes button { padding-inline: .1rem; font-size: clamp(.75rem, 2.85cqw, .88rem); }
+.paint-choice { display: grid; grid-template-columns: 26% 40px minmax(0,1fr) 40px; align-items: center; margin-block: .6rem; }
+.paint-choice label { color: var(--dim); padding-right:.3rem; }
+.paint-choice select { min-width: 0; width: 100%; color-scheme: dark; height: 44px; padding-inline: .4rem; border: 1px solid var(--etched); text-align: center; }
+.paint-choice button { display: grid; place-items: center; height: 44px; color: var(--bright); border-block: 1px solid var(--etched); background: #d3a4620b; }
+.paint-choice button:first-of-type { border-left: 1px solid var(--etched); }
+.paint-choice button:last-of-type { border-right: 1px solid var(--etched); }
+.paint-choice button:enabled:hover { background: #c5914d33; }
+.paint-choice :focus-visible { z-index: 1; }
+@container (width < 23rem) {
+  .paint-choice { grid-template-columns: 5.4rem 36px minmax(0,1fr) 36px; font-size: .91rem; }
+  .paint-choice select { padding-inline: .15rem; }
+}
+@container (width < 18rem) {
+  .paint-choice { grid-template-columns: 42px minmax(0,1fr) 42px; }
+  .paint-choice label { grid-column: 1/-1; }
+  .paint-workshop .hero-modes button { font-size: .66rem; }
+}
+.extra-modes { display:flex; background:#0a141c; border: 1px solid var(--etched); }
+.extra-modes button { flex:1; min-height:42px; color:var(--dim); }
+.extra-modes [aria-pressed=true] { color:var(--bright); background:#c5914d25; box-shadow:inset 0 -2px #d5ab60; }
 .paint-swatches { margin: .6rem 0; min-width: 0; }
 .paint-swatches legend { color: var(--bright); }
 .paint-swatches button { padding: .35rem; }
 .paint-swatches span { display: block; width: 1.95rem; height: 1.95rem; border-radius: 50%; border: 1px solid #edcd8c88; box-shadow: inset 0 -3px 6px #0006; }
+@container (18rem <= width < 22rem) {
+  .paint-workshop .paint-swatches button { width: 12.5%; padding-inline: 0; }
+  .paint-swatches span { margin-inline: auto; width: 9cqw; height: 9cqw; }
+}
 .paint-swatches [aria-pressed=true] span { outline: 2px solid #ffd68d; outline-offset: 2px; }
+.wardrobe-parts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .3rem; }
+.wardrobe-parts button {
+  display: grid; justify-items: center; gap: .12rem; position: relative; padding: .38rem 0;
+  font-size: clamp(.81rem,4.35cqw,1rem); border: 1px solid var(--etched); color: var(--dim);
+}
+.wardrobe-parts button:hover, .wardrobe-parts button[aria-pressed=true] {
+  background: linear-gradient(#cf9b4510,#cf9b4536); color: var(--bright); border-color: var(--bright);
+}
+.wardrobe-parts i { position: absolute; right: 4px; top: 4px; border: 1px solid #efd495; width: 9px; height: 9px; border-radius: 50%; }
+.wardrobe .extra-modes { margin-bottom:.65rem; }
+.class-details h4 { font:600 1.15rem var(--font-display); color:var(--bright); }
+.class-details .paint-choice select { text-overflow:ellipsis; }
+.class-details .wardrobe-reset { display:block; margin-inline:auto; }
+.wardrobe .paint-choice { margin-bottom: .15rem; }
+.wardrobe .hero-muted { font-size: .94rem; }
+.paint-workshop .wardrobe .paint-swatches button { width: 16.666%; padding: .35rem 0; }
+.wardrobe .paint-swatches span { margin-inline: auto; }
+.wardrobe-reset { color: var(--bright); min-height: 44px; text-decoration: underline; text-underline-offset: .25rem; }
 .paint-workshop .hero-actions button { padding: .65rem; }
 .paint-workshop .hero-upgrade { flex: 1 1 auto; }
 @media (max-width:680px) {
@@ -172,5 +214,5 @@
   .paint-workshop .hero-modes { gap: .12rem; }
   .paint-workshop .hero-modes button { flex: 1; padding-inline: .2rem; }
   .paint-workshop h3 { text-align: center; }
-  .paint-workshop select { scroll-margin-top: 37svh; }
+  .paint-workshop :is(select,button) { scroll-margin-top: 37svh; }
 }

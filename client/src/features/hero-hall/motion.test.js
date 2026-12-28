@@ -5,12 +5,13 @@ import { sculpt } from './sculpt.js';
 import { poseFigure, previewMotion, rigFigure } from './motion.js';
 
 test('el paso alterna piernas y brazos, el equipo sigue la mano y la peana permanece fija', () => {
-  const visual = { race:'dwarf', style:'fighter', primary:'sword', secondary:'shield' };
+  const visual = { race:'dwarf', style:'fighter', primary:'sword', secondary:'shield', paint:{cloak:'long',pack:'expedition'} };
   const geometry = sculpt(visual);
   const rig = rigFigure(geometry);
   const joint = (name) => rig.byName.get(name).bone;
   poseFigure(rig,visual,previewMotion(.625,visual));
   assert.ok(joint('hip1').rotation.x * joint('hip-1').rotation.x < 0);
+  assert.ok(joint('cape').rotation.x > 0);
   assert.ok(joint('arm1').rotation.x * joint('hip1').rotation.x < 0);
   poseFigure(rig,visual,previewMotion(2.2,visual));
   assert.ok(joint('hand-1').rotation.x > .5);

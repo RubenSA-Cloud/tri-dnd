@@ -50,22 +50,21 @@ export function CreatorCard({ category, entry, selected, subtitle, tags = [], on
   return (
     <button type="button" aria-pressed={selected} onClick={() => onSelect(entry.index)}
       onMouseEnter={showPreview} onMouseLeave={() => onPreview?.(null)} onFocus={showPreview} onBlur={() => onPreview?.(null)} onTouchStart={showPreview}
-      className={`group relative flex min-w-0 flex-col overflow-hidden rounded-lg border text-left shadow-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold motion-reduce:transition-none ${selected ? 'border-gold bg-[#29332f] ring-1 ring-gold/30' : 'border-[#596d65]/40 bg-[#142427] hover:border-gold/70'}`}>
-      <div className="relative h-36 w-full overflow-hidden sm:h-40">
+      className="wizard-card">
+      <div className="wizard-card-art">
         <img src={creatorArt(category, entry.index)} alt="" loading="lazy" decoding="async" width="640" height="800"
           onError={(event) => {
             const fallback = creatorArtFallback(category, entry.index);
             if (!event.currentTarget.src.endsWith(fallback)) event.currentTarget.src = fallback;
           }}
-          className="h-full w-full object-cover object-[center_28%] opacity-90 transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none" />
-        <span className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#142427] to-transparent" />
-        <span className="absolute left-3 top-3 flex size-8 items-center justify-center rounded-full border border-gold/50 bg-[#102124]/85 text-[#dec58f] shadow-lg"><CreatorEmblem category={category} index={entry.index} className="size-5" /></span>
-        {selected && <span className="absolute right-2 top-3 rounded-full border border-gold/70 bg-[#182a29]/95 px-2 py-1 text-[10px] text-[#efdab0]">Elegida <span aria-hidden="true">✓</span></span>}
+        />
+        <span className="wizard-emblem"><CreatorEmblem category={category} index={entry.index} className="size-5" /></span>
+        {selected && <span className="wizard-chosen"><span className="sr-only">Elegida</span><span aria-hidden="true">✓</span></span>}
       </div>
-      <div className="relative -mt-4 flex flex-1 flex-col gap-2 px-3 pb-3">
-        <span className="flex flex-wrap items-center gap-1.5 font-display text-sm tracking-wide text-[#e6d5af] sm:text-base">{entry.name}<EntryBadges entry={entry} /></span>
-        <span className="text-[12px] leading-snug text-bone/70">{subtitle}</span>
-        <span className="mt-auto flex flex-wrap gap-x-2 gap-y-1 pt-1 text-[10px] tracking-wide text-[#b3c2af]">{tags.map((tag) => <span key={tag}>{tag}</span>)}</span>
+      <div className="wizard-card-body">
+        <span className="wizard-card-name">{entry.name}<EntryBadges entry={entry} /></span>
+        <span>{subtitle}</span>
+        <span className="wizard-tags">{tags.map((tag) => <span key={tag}>{tag}</span>)}</span>
       </div>
     </button>
   );
@@ -137,7 +136,7 @@ export function CreatorFeatures({ category, index, detail, campaignId }) {
   }, [category, index, detail, campaignId, key]);
 
   return <div className="min-w-0 border-t border-gold/15 pt-3">
-    <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#b8c9b6]">{category === 'classes' ? 'Tu inicio · rasgos de nivel 1' : 'Rasgos de tu especie'}</h4>
+    <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-gold">{category === 'classes' ? 'Tu inicio · rasgos de nivel 1' : 'Rasgos de tu especie'}</h4>
     {content.key !== key ? <p className="text-xs text-bone/50">Consultando el compendio…</p> : content.error ? <p className="text-xs text-bone/60">{content.error}</p> : content.entries.length === 0 ? <p className="text-xs text-bone/60">No hay rasgos narrativos registrados para esta elección.</p> : <div className="space-y-1.5">{content.entries.map((entry) => <details key={entry.index} className="rounded-md border border-bone/10 bg-black/10 px-3 py-2 open:border-gold/25">
       <summary className="cursor-pointer text-sm text-bone/85 marker:text-gold"><span className="ml-1 mr-2">{entry.name}</span><EntryBadges entry={entry} /></summary>
       <div className="mt-2 space-y-2 text-sm leading-relaxed text-bone/65">{entry.paragraphs.map((text, i) => <p key={i}>{text}</p>)}</div>
@@ -153,10 +152,10 @@ export function CreatorFeatures({ category, index, detail, campaignId }) {
 }
 
 export function CreatorDetail({ category, entry, children }) {
-  return <section aria-label={`Detalle de ${entry.name}`} className="overflow-hidden rounded-lg border border-gold/30 bg-gradient-to-br from-[#233430] to-[#16272a] shadow-xl">
+  return <section aria-label={`Detalle de ${entry.name}`} className="overflow-hidden border border-gold/35 bg-night-900 shadow-xl">
     <div className="flex items-center gap-3 border-b border-gold/15 px-4 py-3">
       <CreatorEmblem category={category} index={entry.index} className="size-8 shrink-0 text-gold" />
-      <div><p className="text-[9px] uppercase tracking-[0.24em] text-[#b2c3ae]">Tu elección</p><h3 className="font-display text-lg text-[#e7d5ac]">{entry.name}</h3></div>
+      <div><p className="text-[9px] uppercase tracking-[0.24em] text-bone/80">Tu elección</p><h3 className="font-display text-lg text-[#e7d5ac]">{entry.name}</h3></div>
     </div>
     <div className="space-y-4 p-4">{children}</div>
   </section>;

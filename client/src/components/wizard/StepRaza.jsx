@@ -69,13 +69,13 @@ export default function StepRaza({ char, patch, races, raceDetails, errors, onPr
 
   return (
     <div className="space-y-5">
-      <p className="text-sm leading-relaxed text-bone/70">¿De dónde viene tu héroe? La especie aporta velocidad, sentidos, idiomas y rasgos propios. Pasa por encima de cada tarjeta para ver cómo cambiaría tu ficha.</p>
+      <p className="text-sm leading-relaxed text-bone/70">Tu especie determina tu velocidad, sentidos, idiomas y rasgos. Consulta la vista previa para comparar sus bonificaciones.</p>
 
       {races.length === 0 ? (
         <p className="text-sm text-bone/50">Cargando especies del compendio…</p>
       ) : (
         <div role="group" aria-label="Especies disponibles" aria-describedby={errors.race_index ? 'wizard-race-error' : undefined}
-          className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+          className="wizard-cards">
           {races.map((race) => (
             <CreatorCard key={race.index} category="races" entry={race} selected={char.race_index === race.index}
               subtitle={raceSubtitle(raceDetails[race.index])} tags={raceTags(raceDetails[race.index])}

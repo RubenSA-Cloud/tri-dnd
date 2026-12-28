@@ -36,3 +36,23 @@ test('Un borrador sin equipo y un retrato personalizado tienen alternativa visua
   assert.match(sources[1], /wizard-gen.webp$/);
   assert.match(sources[2], /wizard.svg$/);
 });
+
+test('el borrador sigue el inventario actual aunque la respuesta anterior aún tenga otro equipo', () => {
+  const visual = { armor:'Heavy', armorStyle:'fullSuit', primary:'sword', secondary:'shield' };
+  const inventory = [
+    { slot:'armadura', srdIndex:'half-plate-armor', armor:{ category:'Medium' } },
+    { slot:'mano-principal', srdIndex:'rapier', weapon:{} },
+    { slot:null, srdIndex:'spellbook', qty:1 },
+  ];
+  const next=appearance({ visual,inventory }).visual;
+  assert.equal(next.armorStyle,'halfSuit');
+  assert.equal(next.armor,'Medium');
+  assert.equal(next.primary,'duelist');
+  assert.equal(next.secondary,undefined);
+  assert.equal(next.canShowBook,true);
+  const empty=appearance({ visual,inventory:[] }).visual;
+  assert.equal(empty.armor,null);
+  assert.equal(empty.armorStyle,undefined);
+  assert.equal(empty.primary,null);
+  assert.equal(empty.canShowBook,false);
+});

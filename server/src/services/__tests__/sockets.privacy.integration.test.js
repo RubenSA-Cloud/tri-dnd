@@ -97,6 +97,14 @@ async function seedMapPrivacyFixture() {
     insertToken.run(revealedRoomId, 'objeto', 'COFRE-VISIBLE', 52, 52, 0, null);
     const secretRoomId = Number(insertRoom.run(floorId, 'SALA-SECRETA', 60, 60, 3, 3, 0).lastInsertRowid);
     insertToken.run(secretRoomId, 'enemigo', 'ACECHADOR-SECRETO', 61, 61, 0, null);
+    const insertHero=write.prepare(`INSERT INTO characters
+      (user_id,campaign_id,name,kind,status,class_index,miniature,inventory)
+      SELECT id,?,?,'pj','complete','bard',?,? FROM users WHERE username='dm-privacidad'`);
+    for (const [roomId,x,name,memento] of [[revealedRoomId,50,'MÚSICO','lute'],[secretRoomId,60,'ESPÍA','picks']]) {
+      const hero=insertHero.run(campaignId,name,JSON.stringify({memento}),JSON.stringify([{name:'PLANO-PRIVADO'}]));
+      write.prepare('INSERT INTO map_character_tokens (map_id,character_id,room_id,x,y) VALUES (?,?,?,?,?)')
+        .run(mapId,hero.lastInsertRowid,roomId,x,x);
+    }
   } finally {
     write.close();
   }
@@ -277,6 +285,13 @@ test('un enemigo en una sala sin revelar (niebla de guerra) no llega al jugador'
       dmMap.tokens.some((t) => t.name === 'ACECHADOR-SECRETO'),
       'el DM ve al enemigo de la sala secreta'
     );
+
+    const instrument=map=>map.characterTokens.find(t=>t.name==='MÚSICO').miniature;
+    assert.equal(instrument(dmMap).paint.memento,'lute');
+    assert.deepEqual(instrument(playerMap),instrument(dmMap));
+    assert.ok(dmMap.characterTokens.some(t=>t.name==='ESPÍA' && t.miniature.paint.memento==='picks'));
+    assert.doesNotMatch(JSON.stringify(playerMap),/ESPÍA|PLANO-PRIVADO|picks/);
+    assert.doesNotMatch(JSON.stringify(dmMap.characterTokens),/PLANO-PRIVADO/);
 
     // El jugador ve la sala revelada (control positivo) pero la niebla de guerra
     // le oculta la sala sin revelar y a todo lo que hay dentro.

@@ -18,6 +18,8 @@ import StepConjuros, { validateConjuros } from '../components/wizard/StepConjuro
 import { recommendedSpells, spellChoiceLimits } from '../lib/spellChoices.js';
 import StepResumen from '../components/wizard/StepResumen.jsx';
 import StepCampana from '../components/wizard/StepCampana.jsx';
+import { Crest, NightScene, Sigil } from '../features/main-menu/GameArt.jsx';
+import '../components/sheet/sheet.css';
 import '../components/wizard/wizard.css';
 
 const STEPS = [
@@ -43,8 +45,7 @@ const STEPS = [
     validate: (char, ctx) => validateEquipo(char, ctx.classDetail),
   },
   { id: 'conjuros', label: 'Conjuros', title: 'Tu magia', Component: StepConjuros, validate: (char, ctx) => validateConjuros(char, ctx.spellLimits) },
-  // G2 insertará Apariencia entre equipo e identidad; no existe aún en este recorrido.
-  { id: 'identidad', label: 'Identidad', title: 'Ponle nombre a tu leyenda', Component: StepIdentidad, validate: validateIdentidad },
+  { id: 'identidad', label: 'Identidad', title: 'Dale vida a tu héroe', Component: StepIdentidad, validate: validateIdentidad },
   { id: 'resumen', label: 'Resumen', title: 'Tu aventura empieza aquí', Component: StepResumen, validate: () => ({}) },
 ];
 
@@ -89,6 +90,7 @@ export default function CharacterWizardPage() {
   const pendingRef = useRef({});
   const timerRef = useRef(null);
   const stepHeadingRef = useRef(null);
+  const stepRef = useRef(null);
   const savingRef = useRef(null);
   const previewButtonRef = useRef(null);
   const closePreviewRef = useRef(null);
@@ -225,7 +227,9 @@ export default function CharacterWizardPage() {
   // Foco accesible al cambiar de paso
   useEffect(() => {
     setPreview(null);
-    stepHeadingRef.current?.focus();
+    setRandomNotice('');
+    stepHeadingRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }, [step]);
 
   useEffect(() => {
@@ -245,6 +249,14 @@ export default function CharacterWizardPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [previewOpen]);
+
+  // Con la navegación fija, la elección pendiente puede quedar fuera de la vista.
+  useEffect(() => {
+    if (Object.keys(stepErrors).length) {
+      stepRef.current?.querySelector('[role="alert"], [aria-invalid="true"]')
+        ?.scrollIntoView({ block: 'center' });
+    }
+  }, [stepErrors]);
 
   // Competencias de salvación: siempre las fija la clase (no hay elección en 5e)
   useEffect(() => {
@@ -459,7 +471,7 @@ export default function CharacterWizardPage() {
       patch(fields);
       setPreview(null);
       setMaxStepReached((value) => Math.max(value, STEPS.length - 2));
-      setRandomNotice('Destino elegido. Revisa tus opciones; solo falta darle tu nombre.');
+      setRandomNotice('Personaje generado. Revisa tus elecciones y completa su identidad.');
     } catch (e) { setRandomError(e.message); }
     finally { setRandomBusy(false); }
   }
@@ -493,64 +505,69 @@ export default function CharacterWizardPage() {
 
   return (
     <div className="character-creator min-h-full text-bone">
-      <header className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 border-b border-gold/15 px-4 py-5 sm:px-8">
-        <div><p className="text-[10px] uppercase tracking-[.3em] text-gold/70">TriDnD · D&D 5e 2014</p>
-          <h1 className="mt-1 font-display text-lg tracking-wide text-bone sm:text-2xl">Forja tu leyenda</h1></div>
-        <div className="flex items-center gap-3">
-          <button onClick={flushNow} className={`text-xs ${saveState === 'error' ? 'text-red-300' : 'text-bone/40'}`} aria-live="polite">{saveLabels[saveState]}</button>
-          <button onClick={saveAndExit} disabled={randomBusy || finishing} className="rounded border border-bone/20 px-3 py-2 text-xs text-bone/70 hover:border-gold disabled:opacity-40">Guardar y salir</button>
+      <div className="sheet-backdrop" aria-hidden="true"><NightScene /></div>
+      <div className="wizard-frame">
+        <div className="game-frame" aria-hidden="true" />
+        <header className="wizard-top">
+          <h1><Crest />Forja tu leyenda</h1>
+          <button onClick={flushNow} className="wizard-save" data-state={saveState} aria-live="polite">{saveLabels[saveState]}</button>
+          <button onClick={saveAndExit} disabled={randomBusy || finishing} className="wizard-action"><Sigil name="exit" size={18} />Guardar y salir</button>
+        </header>
+        <div className="wizard-layout">
+          <aside className="wizard-path">
+            <WizardProgress steps={steps} current={step} onJump={jumpTo} busy={choicesLoading || randomBusy || finishing} />
+            <button onClick={discardDraft} disabled={randomBusy || finishing} className="hero-remove">Descartar borrador</button>
+          </aside>
+          <main className="min-w-0">
+            <div className="wizard-chapter">
+              <div>
+                <p className="wizard-caption">Capítulo {String(step + 1).padStart(2, '0')} · {label}</p>
+                <h2 ref={stepHeadingRef} tabIndex={-1}>{title ?? label}</h2>
+              </div>
+              <button onClick={randomize} disabled={randomBusy || finishing || choicesLoading || !classes.length || !races.length}
+                className="wizard-action wizard-random" aria-label={randomBusy ? 'El destino decide…' : 'Personaje aleatorio'}>
+                <Sigil name="die" size={20} />
+                <span className="hidden sm:inline">{randomBusy ? 'El destino decide…' : 'Personaje aleatorio'}</span>
+                <span className="sm:hidden">{randomBusy ? 'Creando…' : 'Al azar'}</span>
+              </button>
+            </div>
+            {randomError && <p role="alert" className="mb-4 text-sm text-red-300">{randomError}</p>}
+            {randomNotice && <p role="status" className="mb-4 text-base text-gold">{randomNotice}</p>}
+            <motion.div key={STEPS[step].id} initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reducedMotion ? 0 : 0.22 }} ref={stepRef} className="wizard-step" data-step={STEPS[step].id}>
+              <fieldset disabled={randomBusy || finishing} className="min-w-0 border-0 p-0">
+                <Component char={char} patch={patch} errors={stepErrors} classes={classes} classDetails={classDetails}
+                  classDetail={classDetail} classDisplayName={classDisplayName} races={races} raceDetails={raceDetails}
+                  raceDetail={raceDetail} raceName={raceName} campaigns={campaigns} onFinish={finish}
+                  spellLimits={spellLimits} spellEntries={spellChoices.entries} spellsLoading={spellsLoading}
+                  finishing={finishing} finishError={finishError} onPreview={setPreview} />
+              </fieldset>
+            </motion.div>
+            <div className="wizard-actions">
+              <button onClick={goBack} disabled={step === 0 || randomBusy || finishing} className="wizard-action"><Sigil name="left" size={16} />Anterior</button>
+              {step < STEPS.length - 1 && <button onClick={goNext} disabled={choicesLoading || randomBusy || spellsLoading} className="wizard-action is-primary">{choicesLoading ? 'Cargando opciones…' : 'Continuar'}<Sigil name="right" size={16} /></button>}
+            </div>
+          </main>
+          <aside className="wizard-preview" aria-label="Vista previa del personaje">
+            <WizardPreview {...previewProps} />
+          </aside>
         </div>
-      </header>
-      <div className="mx-auto grid max-w-[1500px] items-start gap-5 px-4 py-5 pb-36 sm:px-8 lg:grid-cols-[175px_minmax(0,1fr)_290px] lg:gap-7 lg:pb-8 xl:grid-cols-[190px_minmax(0,1fr)_320px]">
-        <aside className="min-w-0 lg:sticky lg:top-5">
-          <WizardProgress steps={steps} current={step} onJump={jumpTo} />
-          <button onClick={discardDraft} className="mt-8 hidden text-xs text-bone/35 hover:text-red-300 lg:block">Descartar borrador</button>
-        </aside>
-        <main className="min-w-0">
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-            <div><p className="text-[10px] uppercase tracking-[.25em] text-gold/70">Capítulo {String(step + 1).padStart(2, '0')} · {label}</p>
-              <h2 ref={stepHeadingRef} tabIndex={-1} className="mt-2 font-display text-2xl text-bone outline-none sm:text-3xl">{title ?? label}</h2></div>
-            <button onClick={randomize} disabled={randomBusy || finishing || choicesLoading || !classes.length || !races.length}
-              className="rounded-md border border-gold/35 bg-gold/5 px-3 py-2 text-xs text-gold hover:bg-gold/15 disabled:opacity-40">⚄ {randomBusy ? 'El destino decide…' : 'Personaje aleatorio'}</button>
-          </div>
-          {randomError && <p role="alert" className="mb-4 text-sm text-red-300">{randomError}</p>}
-          {randomNotice && <p role="status" className="mb-4 text-sm text-teal-200">{randomNotice}</p>}
-          <motion.div key={STEPS[step].id} initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reducedMotion ? 0 : 0.22 }} className="wizard-step min-w-0 rounded-lg border border-gold/15 bg-night-900/80 p-4 shadow-xl shadow-black/10 sm:p-5">
-            <fieldset disabled={randomBusy || finishing} className="min-w-0 border-0 p-0">
-            <Component char={char} patch={patch} errors={stepErrors} classes={classes} classDetails={classDetails}
-              classDetail={classDetail} classDisplayName={classDisplayName} races={races} raceDetails={raceDetails}
-              raceDetail={raceDetail} raceName={raceName} campaigns={campaigns} onFinish={finish}
-              spellLimits={spellLimits} spellEntries={spellChoices.entries} spellsLoading={spellsLoading}
-              finishing={finishing} finishError={finishError} onPreview={setPreview} />
-            </fieldset>
-          </motion.div>
-          <div className="mt-5 hidden items-center justify-between gap-3 lg:flex">
-            <button onClick={goBack} disabled={step === 0} className="rounded border border-bone/20 px-5 py-2.5 text-sm text-bone/70 disabled:opacity-25">← Anterior</button>
-            <span className="text-xs italic text-bone/35">Cada elección escribe tu historia.</span>
-            {step < STEPS.length - 1 && <button onClick={goNext} disabled={choicesLoading || randomBusy || spellsLoading} className="rounded bg-gold px-6 py-2.5 font-display text-sm text-night-950 hover:bg-gold/90 disabled:opacity-40">{choicesLoading ? 'Cargando opciones…' : 'Continuar →'}</button>}
-          </div>
-        </main>
-        <aside className="hidden min-w-0 rounded-lg border border-gold/20 bg-night-900/90 p-5 lg:sticky lg:top-5 lg:block lg:max-h-[calc(100vh-40px)] lg:overflow-y-auto">
-          <p className="mb-4 text-[10px] uppercase tracking-[.25em] text-gold/65">Tu leyenda · Vista previa</p>
-          <WizardPreview {...previewProps} />
-        </aside>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gold/30 bg-night-950/95 px-4 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] shadow-xl lg:hidden">
-        {preview && <p role="status" className="line-clamp-2 text-[11px] text-teal-200">{preview.label}: {changes.slice(0, 4).join(' · ') || 'Sin cambios en las estadísticas'}</p>}
+        {preview && <p role="status" className="line-clamp-2 text-sm text-gold">{preview.label}: {changes.slice(0, 4).join(' · ') || 'Sin cambios en las estadísticas'}</p>}
         <button ref={previewButtonRef} onClick={() => setPreviewOpen(!previewOpen)} aria-expanded={previewOpen} aria-controls="wizard-preview-drawer"
-          className="flex w-full items-center justify-between gap-2 py-2 text-left text-xs text-gold">
+          className="flex w-full items-center justify-between gap-2 py-2 text-left text-sm text-gold">
           <span className="min-w-0 truncate">◈ {stats.hp} PG · CA {stats.ac} · {stats.speed} pies</span><span className="shrink-0">Vista previa ↑</span>
         </button>
         <div className="grid grid-cols-[auto_1fr] gap-3">
-          <button onClick={goBack} disabled={step === 0} className="rounded border border-bone/25 px-4 py-2.5 text-sm disabled:opacity-30">← Atrás</button>
-          {step < STEPS.length - 1 ? <button onClick={goNext} disabled={choicesLoading || randomBusy || spellsLoading} className="rounded bg-gold px-4 py-2.5 font-display text-sm text-night-950 disabled:opacity-40">{choicesLoading ? 'Cargando…' : 'Continuar →'}</button>
-            : <button onClick={finish} disabled={finishing || randomBusy} className="rounded bg-gold px-4 py-2.5 font-display text-sm text-night-950 disabled:opacity-40">{finishing ? 'Finalizando…' : 'Finalizar personaje'}</button>}
+          <button onClick={goBack} disabled={step === 0 || randomBusy || finishing} className="wizard-action">← Atrás</button>
+          {step < STEPS.length - 1 ? <button onClick={goNext} disabled={choicesLoading || randomBusy || spellsLoading} className="wizard-action is-primary">{choicesLoading ? 'Cargando…' : 'Continuar →'}</button>
+            : <button onClick={finish} disabled={finishing || randomBusy} className="wizard-action is-primary">{finishing ? 'Finalizando…' : 'Finalizar personaje'}</button>}
         </div>
       </div>
       {previewOpen && <div className="fixed inset-0 z-40 flex items-end bg-black/70 lg:hidden" onClick={() => { setPreviewOpen(false); previewButtonRef.current?.focus(); }}>
         <section ref={previewDrawerRef} id="wizard-preview-drawer" role="dialog" aria-modal="true" aria-label="Vista previa del personaje" onClick={(e) => e.stopPropagation()}
-          className="max-h-[85dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-gold/30 bg-night-900 p-5">
+          className="max-h-[85dvh] w-full overflow-y-auto overscroll-contain border-t border-gold/60 bg-night-900 p-4">
           <div className="mb-4 flex items-center justify-between"><p className="font-display text-gold">Tu personaje</p>
             <button ref={closePreviewRef} onClick={() => { setPreviewOpen(false); previewButtonRef.current?.focus(); }} aria-label="Cerrar vista previa" className="rounded border border-bone/20 px-3 py-2">✕</button></div>
           <WizardPreview {...previewProps} />

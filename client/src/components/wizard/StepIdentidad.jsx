@@ -5,8 +5,32 @@ import { creatorArt, creatorArtFallback, UNFORGED_PREVIEW_ART } from '../../lib/
 import CharacterAvatarPanel from '../CharacterAvatarPanel.jsx';
 import { inputClass, labelClass, labelTextClass } from './styles.js';
 import { hasChosenName, PLACEHOLDER_NAME } from '../../lib/wizard.js';
+import { Showcase, supportsFigure } from '../../features/hero-hall/HeroHall.jsx';
+import { PaintControls } from '../../features/hero-hall/Workshop.jsx';
+import { appearance } from '../../features/hero-hall/appearance.js';
 
-// Identidad llega después del equipo. El futuro paso Apariencia se insertará antes.
+function MiniatureEditor({ char, patch }) {
+  const [rear,setRear] = useState(false);
+  const [closeUp, setCloseUp] = useState(false);
+  // La proyección visual del servidor corresponde a la última carga. El borrador
+  // ya puede tener otra especie, clase o equipo aunque aún no se haya guardado.
+  const { race_index, class_index, inventory, miniature } = char;
+  const look = appearance({ race_index, class_index, inventory, miniature });
+  return (
+    <section className="wizard-miniature" aria-label="Personalizar miniatura">
+      <h3>Tu miniatura</h3>
+      <p>El aspecto se guarda con el borrador y no cambia tus estadísticas.</p>
+      {!supportsFigure() && <p>Este dispositivo muestra el retrato en lugar de la vista 3D.</p>}
+      <div className="wizard-workbench">
+        <Showcase rear={rear} hero={char} look={look} editing closeUp={closeUp} setCloseUp={setCloseUp} />
+        <div className="paint-workshop">
+          <PaintControls webGL={supportsFigure()} setRear={setRear} visual={look.visual} setCloseUp={setCloseUp} setPaint={(miniature) => patch({ miniature })} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function StepIdentidad({ char, patch, errors }) {
   const [busy, setBusy] = useState(false);
   const [avatarError, setAvatarError] = useState('');
@@ -23,16 +47,16 @@ export default function StepIdentidad({ char, patch, errors }) {
   const placeholderFallbackUrl = portraitCategory ? creatorArtFallback(portraitCategory, portraitIndex) : null;
   return (
     <div className="space-y-5">
-      <p className="text-sm text-bone/70">Ya sabes de qué es capaz. Ahora dale un nombre y una historia. Solo el nombre es obligatorio.</p>
       <label className={labelClass}>
-        <span className={labelTextClass}>Nombre *</span>
+        <span className={labelTextClass}>Nombre (obligatorio)</span>
         <input value={char.name === PLACEHOLDER_NAME ? '' : char.name ?? ''} maxLength={60} onChange={(e) => patch({ name: e.target.value, wizard_data: { ...char.wizard_data, identityName: e.target.value } })}
-          placeholder="¿Cómo se llamará tu héroe?" className={`${inputClass} font-display text-lg`}
+          required placeholder="¿Cómo se llamará tu héroe?" className={`${inputClass} font-display text-lg`}
           aria-invalid={Boolean(errors.name)} aria-describedby="wizard-name-help" />
         <span id="wizard-name-help" className={`text-xs ${errors.name ? 'text-red-300' : 'text-bone/50'}`}>
-          {errors.name || 'Este es el nombre que verá tu grupo en la mesa y en las tiradas.'}
+          {errors.name || 'Tu grupo verá este nombre en la mesa y en las tiradas.'}
         </span>
       </label>
+      <MiniatureEditor char={char} patch={patch} />
       <section className="rounded-md border border-gold/20 bg-black/15 p-4" aria-label="Retrato del personaje">
         <p className="mb-3 font-display text-sm text-gold">Tu retrato</p>
         <CharacterAvatarPanel avatarUrl={char.avatar_path} placeholderUrl={placeholderUrl} placeholderFallbackUrl={placeholderFallbackUrl}

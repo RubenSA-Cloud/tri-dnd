@@ -157,7 +157,7 @@ export default function StepResumen({ char, classDetail, raceDetail, classDispla
         type="button"
         onClick={onFinish}
         disabled={!canFinish || finishing}
-        className="w-full rounded-sm bg-gold px-4 py-2.5 font-display tracking-wide text-night-950 hover:bg-gold/90 disabled:opacity-40"
+        className="wizard-action is-primary w-full"
       >
         {finishing ? 'Finalizando…' : 'Finalizar personaje'}
       </button>

@@ -62,13 +62,13 @@ export default function StepClase({ char, patch, classes, classDetails, errors, 
 
   return (
     <div className="space-y-5">
-      <p className="text-sm leading-relaxed text-bone/70">¿Cómo afronta tu héroe el peligro? La clase decide tus puntos de golpe, tus salvaciones, si lanzas conjuros y entre qué habilidades elegirás. Las de dificultad baja son las más directas para empezar.</p>
+      <p className="text-sm leading-relaxed text-bone/70">Tu clase determina tus puntos de golpe, salvaciones, habilidades y magia. Las de dificultad baja son las más sencillas para empezar.</p>
 
       {classes.length === 0 ? (
         <p className="text-sm text-bone/50">Cargando clases del compendio…</p>
       ) : (
         <div role="group" aria-label="Clases disponibles" aria-describedby={errors.class_index ? 'wizard-class-error' : undefined}
-          className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+          className="wizard-cards">
           {classes.map((cls) => (
             <CreatorCard key={cls.index} category="classes" entry={cls} selected={char.class_index === cls.index}
               subtitle={classSubtitle(cls.index, classDetails[cls.index])} tags={classTags(cls.index, classDetails[cls.index])}

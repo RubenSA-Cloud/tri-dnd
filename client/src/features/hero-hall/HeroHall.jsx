@@ -39,13 +39,17 @@ export class FigureBoundary extends Component {
   }
 }
 
-function Showcase({ hero, look, editing }) {
+export function Showcase({ hero, look, editing, closeUp, setCloseUp, rear }) {
   const [portrait, setPortrait] = useState(false);
   const [preview,setPreview] = useState(0);
   const reduced = useBoardReducedMotion();
   const [angle, setAngle] = useState(-.25);
   const drag = useRef(null);
-  useEffect(() => { if (editing) setPortrait(false); }, [editing]);
+  useEffect(() => { setAngle(rear && editing && !closeUp ? Math.PI-.33 : -.25); }, [rear,editing,closeUp]);
+  useEffect(() => {
+    if (editing) setPortrait(false);
+  }, [editing]);
+  useEffect(() => { if (closeUp) setPreview(0); }, [closeUp]);
   const picture = <div className="hero-picture"><Portrait key={hero.id} hero={hero} /></div>;
   const turn = (step) => setAngle((value) => value + step);
   return (
@@ -67,13 +71,16 @@ function Showcase({ hero, look, editing }) {
             }}
             onLostPointerCapture={() => { drag.current = null; }}
           >
-            <Suspense fallback={picture}><HeroFigure preview={reduced ? 0 : preview} angle={angle} look={look} /></Suspense>
+            <Suspense fallback={picture}><HeroFigure preview={reduced || closeUp ? 0 : preview} closeUp={closeUp} angle={angle} look={look} /></Suspense>
           </div>
         </FigureBoundary>
       )}
       <div className="hero-rotation">
         {!portrait && <button aria-label="Girar a la izquierda" onClick={() => turn(-Math.PI/4)}><Sigil name="left" /></button>}
-        {!portrait && !reduced && <button className="hero-demo" onClick={() => setPreview(performance.now())}>Animar</button>}
+        {editing && <button className="hero-demo" onClick={() => setCloseUp(!closeUp)}>
+          {closeUp ? 'Cuerpo' : 'Rostro'}
+        </button>}
+        {!portrait && !reduced && !closeUp && <button className="hero-demo" onClick={() => setPreview(performance.now())}>Animar</button>}
         {!editing && <button onClick={() => { setPortrait(!portrait); play('ui.click'); }}>
           <Sigil name={portrait ? 'die' : 'hero'} size={18} />
           {portrait ? 'Miniatura' : 'Retrato'}
@@ -163,6 +170,8 @@ function SelectedHero({ hero, title, campaign, onRemove, onUpdate, onEdit, look 
 
 export default function HeroHall({ heroes, names, onCreate, creating, onRemove, onUpdate }) {
   const [paint, setPaint] = useState(null);
+  const [rear,setRear] = useState(false);
+  const [closeUp, setCloseUp] = useState(false);
   const [selected, setSelected] = useState(null);
   const [campaigns, setCampaigns] = useState([]);
   const hero = heroes.find((row) => row.id === selected) ?? heroes[0];
@@ -219,12 +228,12 @@ export default function HeroHall({ heroes, names, onCreate, creating, onRemove, 
         </button>
       </div>}
       <div className={editing ? 'hero-stage painting' : 'hero-stage'}>
-        <Showcase hero={hero} look={preview} editing={editing} />
-        {editing ? <Workshop hero={hero} visual={preview.visual} setPaint={setPaint} webGL={supportsFigure()}
+        <Showcase rear={rear} hero={hero} look={preview} editing={editing} closeUp={editing && closeUp} setCloseUp={setCloseUp} />
+        {editing ? <Workshop setRear={setRear} hero={hero} visual={preview.visual} setPaint={setPaint} setCloseUp={setCloseUp} webGL={supportsFigure()}
           onClose={() => setPaint(null)} onSave={(updated) => { onUpdate(updated); setPaint(null); play('ui.click'); }} /> :
         <SelectedHero key={hero.id} hero={hero} look={look} title={title(hero)}
           campaign={campaigns.find((item) => item.id === hero.campaign_id)}
-          onEdit={() => setPaint(look.visual.paint)} onRemove={onRemove} onUpdate={onUpdate} />}
+          onEdit={() => { setRear(false); setCloseUp(false); setPaint(look.visual.paint); }} onRemove={onRemove} onUpdate={onUpdate} />}
       </div>
     </>
   );

@@ -62,7 +62,9 @@ export function poseFigure(rig, visual, { stride = 0, walk = 0, attack = 0, kind
   const turn = step*.105 + (ranged ? -.48 : -.24)*lift + .46*power;
   rotate('torso',.087*walk+.163*power-.25*recoil,turn,step*.038);
   rotate('head',-.078*walk+(animal ? .41 : .078)*power-.16*recoil,-turn*.67);
-  rotate('tail',0,step*.62);
+  const trail=.21*walk+.26*Math.abs(step)+.08*swing;
+  rotate('cape',trail,step*.046);
+  rotate('tail',rig.byName.has('cape') ? trail : 0,step*.62);
   for (const s of [-1,1]) {
     const side = step*s;
     const knee = Math.max(0, Math.cos(stride)*s)*walk;

@@ -6,6 +6,7 @@ WORKDIR /app/client
 COPY client/package.json client/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY client/ ./
+COPY shared/ /app/shared/
 RUN npm run build
 
 # 2. Dependencias del servidor (better-sqlite3 necesita compilar en alpine)
@@ -33,6 +34,7 @@ LABEL org.opencontainers.image.title="TriDnD" \
 WORKDIR /app
 COPY --from=server-deps /app/server/node_modules ./server/node_modules
 COPY server/ ./server/
+COPY shared/ ./shared/
 COPY --from=client-build /app/client/dist ./client/dist
 
 RUN mkdir -p /app/server/data/uploads

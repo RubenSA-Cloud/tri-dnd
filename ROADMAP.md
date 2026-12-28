@@ -1,5 +1,11 @@
 # Hoja de ruta de TriDnD
 
+## Miniaturas y creador · [#177](https://github.com/vlljuan99/tri-dnd/issues/177)
+
+- [x] Armaduras, armas, materiales y accesorios del Salón, el asistente y la mesa. Las apariencias anteriores conservan sus ajustes.
+- [x] Doce estilos de clase, tres distintivos intercambiables y ocho prendas con corte y tinte. [Comparativas y pruebas](docs/MINIATURA-3D.md#figuras-de-sobremesa).
+- [ ] Pendientes los emblemas de campaña, el catálogo visual y los favoritos, las animaciones de clase y los retratos derivados.
+
 ## Mesa fiable, niveles y conjuros · desplegado el 27-dic-2026
 
 - [x] Mesa: un reinicio no pierde ni repite jugadas a medias ([#154](https://github.com/vlljuan99/tri-dnd/issues/154)), la muerte de un PJ se conserva fuera del combate ([#84](https://github.com/vlljuan99/tri-dnd/issues/84)), registro por rondas con el desglose del daño ([#87](https://github.com/vlljuan99/tri-dnd/issues/87)) y aviso de quien actúa fuera de turno sin delatar a los ocultos ([#86](https://github.com/vlljuan99/tri-dnd/issues/86)).
