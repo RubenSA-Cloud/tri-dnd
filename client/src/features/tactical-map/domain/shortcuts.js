@@ -48,6 +48,18 @@ export const CAMERA_KEYS = {
   alejar: ['-'],
 };
 
+/**
+ * Desplazamiento continuo de la cámara por teclado (WASD o flechas).
+ * Se mantiene separado de `CAMERA_KEYS` porque se lee en estado continuo
+ * (mantener pulsado) y no por pulsación única.
+ */
+export const CAMERA_PAN_KEYS = {
+  arriba: ['w', 'arrowup'],
+  abajo: ['s', 'arrowdown'],
+  izquierda: ['a', 'arrowleft'],
+  derecha: ['d', 'arrowright'],
+};
+
 /** Tecla del arma en la posición `index` del hotbar, o null si ya no hay. */
 export function weaponKey(index) {
   return WEAPON_KEYS[index] ?? null;

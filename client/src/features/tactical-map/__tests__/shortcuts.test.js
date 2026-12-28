@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CAMERA_KEYS,
+  CAMERA_PAN_KEYS,
   HOTBAR_KEYS,
   WEAPON_KEYS,
   isTypingTarget,
@@ -14,6 +15,7 @@ const todasLasTeclas = [
   ...Object.values(HOTBAR_KEYS),
   ...WEAPON_KEYS,
   ...Object.values(CAMERA_KEYS),
+  ...Object.values(CAMERA_PAN_KEYS),
 ].flat();
 
 const evento = (props) => ({ key: 'x', target: { tagName: 'DIV' }, ...props });
