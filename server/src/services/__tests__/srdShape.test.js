@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMeta, SRD_CATEGORIES, SRD_CATEGORY_KEYS } from '../srdShape.js';
 
-test('expone las 24 categorías del catálogo SRD 2014 sin duplicados', () => {
-  assert.equal(SRD_CATEGORY_KEYS.length, 24);
+test('expone las 23 categorías del catálogo SRD 2014 sin duplicados', () => {
+  assert.equal(SRD_CATEGORY_KEYS.length, 23);
   assert.equal(new Set(SRD_CATEGORY_KEYS).size, SRD_CATEGORY_KEYS.length);
   assert.equal(SRD_CATEGORIES.every(({ key, label }) => key && label), true);
   assert.equal(SRD_CATEGORY_KEYS.includes('features'), true);
@@ -22,6 +22,12 @@ test('resume categorías que antes no aparecían en el buscador', () => {
     equipment_category: { index: 'wondrous-items' },
     rarity: { name: 'Rare' },
   }), { equipmentCategory: 'wondrous-items', rarity: 'Rare' });
+});
+
+test('las reglas resumen sus secciones con la forma actual de la API y con la anterior', () => {
+  assert.deepEqual(buildMeta('rules', { children: [{ index: 'time' }, { index: 'traps' }] }).sections, ['time', 'traps']);
+  assert.deepEqual(buildMeta('rules', { children: [] }).sections, []);
+  assert.deepEqual(buildMeta('rules', { subsections: [{ index: 'time' }] }).sections, ['time']);
 });
 
 test('normaliza la CA de monstruos antigua y moderna', () => {

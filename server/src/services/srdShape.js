@@ -19,7 +19,6 @@ export const SRD_CATEGORIES = Object.freeze([
   { key: 'monsters', label: 'Monstruos' },
   { key: 'proficiencies', label: 'Competencias' },
   { key: 'races', label: 'Razas' },
-  { key: 'rule-sections', label: 'Secciones de reglas' },
   { key: 'rules', label: 'Reglas' },
   { key: 'skills', label: 'Habilidades' },
   { key: 'spells', label: 'Hechizos' },
@@ -30,6 +29,11 @@ export const SRD_CATEGORIES = Object.freeze([
 ]);
 
 export const SRD_CATEGORY_KEYS = Object.freeze(SRD_CATEGORIES.map(({ key }) => key));
+
+// Categorías que la API dejó de publicar → la que sirve hoy esas mismas
+// entradas. Mantiene vivos los enlaces ya compartidos en el chat y le dice a
+// sync-srd qué filas antiguas sobran (#181).
+export const RETIRED_SRD_CATEGORIES = Object.freeze({ 'rule-sections': 'rules' });
 
 // --- Texto de búsqueda para el índice FTS -----------------------------------
 // El buscador transversal antes solo miraba unas pocas ramas concretas del
@@ -186,7 +190,8 @@ export function buildMeta(category, data = {}) {
     case 'races':
       return { speed: data.speed ?? null, size: data.size ?? null };
     case 'rules':
-      return { sections: referenceIndexes(data.subsections) };
+      // `subsections` es la forma anterior de la API: sigue en las bases sin resincronizar.
+      return { sections: referenceIndexes(data.children ?? data.subsections) };
     case 'skills':
       return { abilityScore: referenceIndex(data.ability_score) };
     case 'spells':

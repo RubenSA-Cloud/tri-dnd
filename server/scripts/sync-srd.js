@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db, runMigrations } from '../src/db.js';
-import { SRD_CATEGORY_KEYS } from '../src/services/srdShape.js';
+import { RETIRED_SRD_CATEGORIES, SRD_CATEGORY_KEYS } from '../src/services/srdShape.js';
 import { rebuildSrdFts } from '../src/services/srdSearch.js';
 import { classLevelRow } from '../src/services/classProgression.js';
 
@@ -179,6 +179,20 @@ async function syncClassLevels() {
   }));
 }
 
+// Las filas de una categoría retirada solo se borran cuando su sustituta ya
+// tiene la misma entrada: un fallo de red nunca deja al compendio sin texto.
+function dropRetiredEntries() {
+  const drop = db.prepare(
+    `DELETE FROM srd_entries
+      WHERE category = ?
+        AND idx IN (SELECT idx FROM srd_entries WHERE category = ?)`
+  );
+  for (const [retired, replacement] of Object.entries(RETIRED_SRD_CATEGORIES)) {
+    const { changes } = drop.run(retired, replacement);
+    if (changes) console.log(`  ${retired}: ${changes} entradas antiguas retiradas (ahora en ${replacement})`);
+  }
+}
+
 async function main() {
   console.log(`Sincronizando el catálogo completo del SRD 5e 2014 desde ${BASE}…`);
   const failures = [];
@@ -198,6 +212,11 @@ async function main() {
     failures.push({ category: 'class-levels', index: '*', message: error.message });
     console.error(`  progresión de clase: no se pudo sincronizar (${error.message})`);
   }
+
+  // Antes de mirar los fallos: lo que sí se guardó tiene que poder buscarse, y
+  // al arrancar el índice solo se rehace si cambia el número de entradas.
+  dropRetiredEntries();
+  rebuildSrdFts();
 
   const counts = db
     .prepare('SELECT category, COUNT(*) AS n FROM srd_entries GROUP BY category ORDER BY category')
@@ -222,7 +241,6 @@ async function main() {
     ).run();
     db.prepare("DELETE FROM meta WHERE key = 'srd_last_sync_error'").run();
   })();
-  rebuildSrdFts();
   const classLevels = db.prepare('SELECT COUNT(*) AS n FROM class_levels').get().n;
   console.log(
     `Listo: ${total} entradas en ${counts.length} categorías del compendio + ${classLevels} niveles de clase (índice de búsqueda reconstruido).`

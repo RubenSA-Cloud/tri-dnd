@@ -722,8 +722,8 @@ español. Actualizar `CLAUDE.md` y `AGENTS.md` en esta fase.
   `data` original (que ya es inglés); en `'es'`, `name_es`/`desc_es` con el respaldo a
   inglés y la etiqueta «EN» como hoy. En modo inglés la etiqueta no aparece.
 - Las **traducciones al español** de las categorías vacías (`features` 407,
-  `magic-items` 362, `traits` 38, `rule-sections` 33, `languages` 16, `subclasses` 12,
-  `alignments` 9, `rules` 6, `subraces` 4, `backgrounds` 1, `feats` 1) **las produce
+  `magic-items` 362, `traits` 38, `languages` 16, `subclasses` 12,
+  `alignments` 9, `rules` 137, `subraces` 4, `backgrounds` 1, `feats` 1) **las produce
   Astra**, fuera de esta fase, en `server/data/translations/es.json`, y se aplican con
   `npm run sync-srd`. Esta fase solo deja el comando que lista lo pendiente por
   categoría (`npm run srd:pendientes` o equivalente) y la estructura del archivo

@@ -8,7 +8,7 @@ import { extensionForMimeType } from '../utils/uploads.js';
 import { generateAvatarImage } from '../services/avatarImageGeneration.js';
 import { notifyCampaignMap } from '../services/liveMap.js';
 import { attackNameEs } from '../rules/attackNames.js';
-import { buildMeta, SRD_CATEGORIES, SRD_CATEGORY_KEYS } from '../services/srdShape.js';
+import { buildMeta, RETIRED_SRD_CATEGORIES, SRD_CATEGORIES, SRD_CATEGORY_KEYS } from '../services/srdShape.js';
 import { searchSrdRows } from '../services/srdSearch.js';
 import {
   customCategorySupported,
@@ -355,7 +355,7 @@ srdRouter.delete('/monsters/:idx/imagen', (req, res) => {
 
 // Buscador transversal del compendio (Fase 11). Se registra antes de
 // '/:category' para que "buscar" no se interprete como una categoría. Busca
-// las 24 categorías locales y pagina después de mezclar la biblioteca propia.
+// todas las categorías locales y pagina después de mezclar la biblioteca propia.
 srdRouter.get('/buscar', (req, res) => {
   const requested = typeof req.query.categorias === 'string'
     ? req.query.categorias.split(',').filter((category) => CATEGORIES.has(category))
@@ -501,7 +501,8 @@ srdRouter.get('/classes/:index/niveles', (req, res) => {
 
 // Detalle de una entrada, con datos completos del SRD o de la biblioteca propia
 srdRouter.get('/:category/:idx', (req, res) => {
-  const { category, idx } = req.params;
+  const { idx } = req.params;
+  const category = RETIRED_SRD_CATEGORIES[req.params.category] ?? req.params.category;
 
   if (isCustomIndex(idx)) {
     if (!customCategorySupported(category)) {

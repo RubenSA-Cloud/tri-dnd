@@ -38,7 +38,6 @@ export const COMPENDIUM_CATEGORY_GROUPS = [
       ['alignments', 'Alineamientos'],
       ['magic-schools', 'Escuelas de magia'],
       ['rules', 'Reglas'],
-      ['rule-sections', 'Secciones de reglas'],
     ],
   },
 ];
@@ -54,6 +53,11 @@ export function readableCompendiumIndex(value) {
 
 function referenceName(reference) {
   return reference?.name ?? readableCompendiumIndex(reference?.index) ?? null;
+}
+
+// La API anida las reglas en `children`; `subsections` es la forma anterior.
+function ruleSections(data) {
+  return data.children ?? data.subsections ?? [];
 }
 
 function referenceNames(references) {
@@ -176,7 +180,10 @@ function buildFacts(category, data) {
       ];
       break;
     case 'rules':
-      facts = [['Secciones', Array.isArray(data.subsections) ? data.subsections.length : null]];
+      facts = [
+        ['Parte de', referenceName(data.parent)],
+        ['Secciones', ruleSections(data).length || null],
+      ];
       break;
     case 'skills':
       facts = [['Característica', referenceName(data.ability_score)]];
@@ -270,7 +277,7 @@ function buildCollections(category, data) {
     add('Rasgos', data.traits);
     add('Subrazas', data.subraces);
   }
-  if (category === 'rules') add('Secciones', data.subsections);
+  if (category === 'rules') add('Secciones', ruleSections(data));
   if (category === 'subraces') {
     add('Competencias iniciales', data.starting_proficiencies);
     add('Idiomas', data.languages);
@@ -310,8 +317,10 @@ export function CompendiumMeta({ entry }) {
       return <>{meta.race ? `Raza: ${readableCompendiumIndex(meta.race)}` : 'Subraza'}</>;
     case 'feats':
       return <>{meta.prerequisites ? `${meta.prerequisites} prerrequisitos` : 'Dote'}</>;
-    case 'rules':
-      return <>{meta.sections?.length ?? 0} secciones</>;
+    case 'rules': {
+      const count = meta.sections?.length ?? 0;
+      return <>{count ? `${count} ${count === 1 ? 'sección' : 'secciones'}` : 'Regla'}</>;
+    }
     default:
       return <>{COMPENDIUM_LABELS[entry.category] ?? 'Referencia'}</>;
   }
