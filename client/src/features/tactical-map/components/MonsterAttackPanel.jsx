@@ -13,6 +13,7 @@ import { resolveAttackEffects } from '../domain/combatRules.js';
 import { buildMultiattackPlans, planCountLabel, planSummary } from '../domain/monsterActions.js';
 import { monsterAttackGeometry, rangeValidation } from '../domain/combatGeometry.js';
 import { awaitingDamage, canStartAttack, hasAttackLeft, visibleAttackRows } from '../domain/attackFlow.js';
+import { describeMonsterAttack } from '../domain/attackSummary.js';
 
 // Del texto de la acción del SRD ("Melee Weapon Attack:"/"Ranged Weapon
 // Attack:") se deduce si exige adyacencia; sin pista clara se asume cuerpo a
@@ -391,10 +392,23 @@ export default function MonsterAttackPanel({
 
   if (feedback?.type === 'attack' && !expanded && !busy && !rolling && !error) {
     const row = rows.find((item) => item.id === feedback.weaponId);
-    if (row) return (
-      <AttackResult feedback={feedback} target={target} attackLeft={attackLeft}
-        onDetails={() => setExpanded(true)} onDamage={() => damage(row)} onClose={onClose} />
-    );
+    if (row) {
+      const info = !row.manual ? describeMonsterAttack(row, { geometry: geometryFor(row) }) : null;
+      const damageHint = info?.hasDamage
+        ? (feedback.crit && info.critFormula ? info.critFormula : info.damageFormula)
+        : row.manual ? manualDice : null;
+      return (
+        <AttackResult
+          feedback={feedback}
+          target={target}
+          attackLeft={attackLeft}
+          damageHint={damageHint}
+          onDetails={() => setExpanded(true)}
+          onDamage={() => damage(row)}
+          onClose={onClose}
+        />
+      );
+    }
   }
 
   return (
@@ -488,7 +502,8 @@ export default function MonsterAttackPanel({
           const unavailable = effectivePlan && remaining <= 0;
           const automaticEffects = effectsFor(row, 'none');
           const reach = distanceOf(row);
-          const range = rangeValidation(reach ?? 0, geometryFor(row), { height });
+          const geometry = geometryFor(row);
+          const range = rangeValidation(reach ?? 0, geometry, { height });
           const geometryBlocked = !range.ok || reach == null;
           const automaticReasons =
             automaticEffects.advantage === 'adv'
@@ -496,9 +511,15 @@ export default function MonsterAttackPanel({
               : automaticEffects.advantage === 'dis'
                 ? automaticEffects.disadvantageReasons
                 : [];
+          const summary = !row.manual
+            ? describeMonsterAttack(row, { geometry, advantage: automaticEffects.advantage })
+            : null;
+          const pendingDamageHint = summary?.hasDamage
+            ? (fb?.crit && summary.critFormula ? summary.critFormula : summary.damageFormula)
+            : row.manual ? manualDice : null;
           return (
             <div key={row.id} className={`rounded-sm border border-bone/10 bg-night-950/60 p-2 ${unavailable ? 'opacity-45' : ''}`}>
-              <div className="flex items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                 <span className="text-sm font-medium">
                   {row.name}
                   {remaining > 0 && (
@@ -512,10 +533,37 @@ export default function MonsterAttackPanel({
                     </span>
                   )}
                 </span>
-                {!row.manual && row.attackBonus != null && (
-                  <span className="font-mono text-xs text-bone/60">{formatModifier(row.attackBonus)}</span>
+                {summary && (
+                  <span className="text-[0.7rem] text-bone/60">{summary.mode}</span>
                 )}
               </div>
+              {summary && (
+                <dl className="mt-1.5 space-y-0.5 rounded-sm border border-bone/10 bg-night-900/55 px-2 py-1.5 text-[0.72rem] leading-snug text-bone/75">
+                  <div className="flex flex-wrap items-baseline gap-x-1.5">
+                    <dt className="text-bone/50">Impacto:</dt>
+                    <dd>
+                      <span className="font-mono text-bone/95">{summary.hitFormula}</span>{' '}
+                      <span className="text-bone/55">· contra CA</span>
+                    </dd>
+                  </div>
+                  {summary.hasDamage && (
+                    <div className="flex flex-wrap items-baseline gap-x-1.5">
+                      <dt className="text-bone/50">Daño:</dt>
+                      <dd>
+                        <span className="font-mono text-bone/95">{summary.damageFormula}</span>
+                        {summary.damageRange && (
+                          <span className="text-bone/60"> ({summary.damageRange.label})</span>
+                        )}
+                        {summary.critFormula && (
+                          <span className="text-gold/75">
+                            {' '}· crítico <span className="font-mono">{summary.critFormula}</span>
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              )}
               {geometryBlocked && showAttackControls && (
                 <p className="mt-1 text-[0.65rem] text-blood">
                   {reach == null ? 'Sin línea de visión' : range.error}
@@ -658,6 +706,9 @@ export default function MonsterAttackPanel({
                         className="mt-2 w-full rounded-sm bg-blood/80 px-3 py-1.5 text-xs font-medium text-bone hover:bg-blood disabled:opacity-40"
                       >
                         Paso 2 → Tirar daño{fb.crit ? ' crítico' : ''}
+                        {pendingDamageHint && (
+                          <span className="ml-1 font-mono text-bone/85">({pendingDamageHint})</span>
+                        )}
                       </button>
                     )}
                   </motion.div>
