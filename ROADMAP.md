@@ -1,6 +1,6 @@
 # Hoja de ruta de TriDnD
 
-## Mesa fiable, niveles y conjuros · 27-dic-2026 (sin desplegar)
+## Mesa fiable, niveles y conjuros · desplegado el 27-dic-2026
 
 - [x] Mesa: un reinicio no pierde ni repite jugadas a medias ([#154](https://github.com/vlljuan99/tri-dnd/issues/154)), la muerte de un PJ se conserva fuera del combate ([#84](https://github.com/vlljuan99/tri-dnd/issues/84)), registro por rondas con el desglose del daño ([#87](https://github.com/vlljuan99/tri-dnd/issues/87)) y aviso de quien actúa fuera de turno sin delatar a los ocultos ([#86](https://github.com/vlljuan99/tri-dnd/issues/86)).
 - [x] Subida de nivel por hitos ([#21](https://github.com/vlljuan99/tri-dnd/issues/21)). El servidor fija el dado de PG y guarda el borrador, que no toca la ficha hasta confirmar. Asistente por pasos con antes y después, motivo del hito y progreso del grupo para el DM, historial con correcciones que aprueba el DM y simulación hasta el nivel 20. Se guarda la subclase elegida; sus rasgos los sigue llevando la mesa.
