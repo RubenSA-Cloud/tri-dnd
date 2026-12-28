@@ -101,7 +101,8 @@ tri-dnd/
 │   │   ├── routes/    # API: compendio, biblioteca, campañas, mapas y mundo
 │   │   └── services/  # Reglas, visión, combate, plantillas y escaramuzas
 │   ├── scripts/
-│   │   └── sync-srd.js        # Sincronización manual del SRD 5e
+│   │   ├── sync-srd.js        # Sincronización manual del SRD 5e
+│   │   └── srd-pendientes.js  # Informe de huecos de traducción
 │   └── data/
 │       ├── translations/es.json  # Traducciones del SRD al español
 │       └── tri-dnd.db            # Base de datos (generada, no en git)
@@ -111,5 +112,15 @@ tri-dnd/
 ## Traducciones del SRD
 
 La interfaz es 100 % en español. Los datos del SRD llegan en inglés y se traducen mediante `server/data/translations/es.json` al sincronizar. Ya traducidos: clases, razas, características, habilidades, condiciones (con descripción), tipos de daño, escuelas de magia, propiedades de armas (con descripción), todas las armas y armaduras y el equipo de aventura más común. Pendiente (se irá completando por lotes): nombres y descripciones de hechizos y monstruos, resto de equipo. Las entradas sin traducir se muestran en inglés con un indicador.
+
+Para saber qué falta, con el compendio ya sincronizado:
+
+```bash
+npm run srd:pendientes                # recuento por categoría
+npm run srd:pendientes -- --detalle   # además, los índices de cada hueco
+npm run srd:pendientes -- --json      # lo mismo en JSON
+```
+
+Compara `es.json` con la base local, que abre en solo lectura. «Huérfanas» son claves de `es.json` sin entrada en el compendio; si una categoría no se ha sincronizado, todas las suyas aparecen así. Solo mide `name` y `desc`, los dos campos que admite `es.json`: no cuenta el texto que el SRD guarda en otros sitios (acciones de monstruos, `higher_level` de los conjuros, rasgo del trasfondo) ni valora la calidad de lo traducido. No subas al repositorio la base ni los informes generados.
 
 El SRD 5.1 se publica bajo licencia CC-BY-4.0, que permite la traducción con atribución a Wizards of the Coast.
