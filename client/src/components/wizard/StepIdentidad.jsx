@@ -1,17 +1,13 @@
-import { useState } from 'react';
 import { ALIGNMENTS } from '../../lib/dnd.js';
-import { uploadCharacterAvatar, generateCharacterAvatar, removeCharacterAvatar } from '../../lib/characterAvatar.js';
-import { creatorArt, creatorArtFallback, UNFORGED_PREVIEW_ART } from '../../lib/creatorArt.js';
-import CharacterAvatarPanel from '../CharacterAvatarPanel.jsx';
+import PortraitEditor from '../../features/hero-hall/PortraitEditor.jsx';
 import { inputClass, labelClass, labelTextClass } from './styles.js';
 import { hasChosenName, PLACEHOLDER_NAME } from '../../lib/wizard.js';
 import { Showcase, supportsFigure } from '../../features/hero-hall/HeroHall.jsx';
+import { Studio } from '../../features/hero-hall/Studio.jsx';
 import { PaintControls } from '../../features/hero-hall/Workshop.jsx';
 import { appearance } from '../../features/hero-hall/appearance.js';
 
 function MiniatureEditor({ char, patch }) {
-  const [rear,setRear] = useState(false);
-  const [closeUp, setCloseUp] = useState(false);
   // La proyección visual del servidor corresponde a la última carga. El borrador
   // ya puede tener otra especie, clase o equipo aunque aún no se haya guardado.
   const { race_index, class_index, inventory, miniature } = char;
@@ -21,30 +17,22 @@ function MiniatureEditor({ char, patch }) {
       <h3>Tu miniatura</h3>
       <p>El aspecto se guarda con el borrador y no cambia tus estadísticas.</p>
       {!supportsFigure() && <p>Este dispositivo muestra el retrato en lugar de la vista 3D.</p>}
-      <div className="wizard-workbench">
-        <Showcase rear={rear} hero={char} look={look} editing closeUp={closeUp} setCloseUp={setCloseUp} />
-        <div className="paint-workshop">
-          <PaintControls webGL={supportsFigure()} setRear={setRear} visual={look.visual} setCloseUp={setCloseUp} setPaint={(miniature) => patch({ miniature })} />
+      <Studio>
+        <div className="wizard-workbench">
+          <Showcase hero={char} look={look} editing />
+          <div className="paint-workshop">
+            <PaintControls webGL={supportsFigure()} visual={look.visual}
+              favorites={char.miniature_favorites ?? []} setFavorites={miniature_favorites=>patch({miniature_favorites})}
+              setPaint={(miniature) => patch({ miniature })} />
+          </div>
+          <PortraitEditor hero={char} onUpdate={({avatar_path})=>patch({avatar_path})} />
         </div>
-      </div>
+      </Studio>
     </section>
   );
 }
 
 export default function StepIdentidad({ char, patch, errors }) {
-  const [busy, setBusy] = useState(false);
-  const [avatarError, setAvatarError] = useState('');
-  async function avatarAction(action) {
-    setBusy(true);
-    setAvatarError('');
-    try { const updated = await action(); patch({ avatar_path: updated.avatar_path }); }
-    catch (error) { setAvatarError(error.message || 'No se pudo actualizar el retrato.'); }
-    finally { setBusy(false); }
-  }
-  const portraitCategory = char.class_index ? 'classes' : char.race_index ? 'races' : null;
-  const portraitIndex = char.class_index || char.race_index;
-  const placeholderUrl = portraitCategory ? creatorArt(portraitCategory, portraitIndex) : UNFORGED_PREVIEW_ART;
-  const placeholderFallbackUrl = portraitCategory ? creatorArtFallback(portraitCategory, portraitIndex) : null;
   return (
     <div className="space-y-5">
       <label className={labelClass}>
@@ -57,15 +45,6 @@ export default function StepIdentidad({ char, patch, errors }) {
         </span>
       </label>
       <MiniatureEditor char={char} patch={patch} />
-      <section className="rounded-md border border-gold/20 bg-black/15 p-4" aria-label="Retrato del personaje">
-        <p className="mb-3 font-display text-sm text-gold">Tu retrato</p>
-        <CharacterAvatarPanel avatarUrl={char.avatar_path} placeholderUrl={placeholderUrl} placeholderFallbackUrl={placeholderFallbackUrl}
-          editable busy={busy} error={avatarError}
-          onUpload={(file) => avatarAction(() => uploadCharacterAvatar(char.id, file))}
-          onGenerate={(options) => avatarAction(() => generateCharacterAvatar(char.id, options))}
-          onRemove={() => avatarAction(() => removeCharacterAvatar(char.id))} />
-        <p className="mt-3 text-xs text-bone/50">Sube una imagen o genera un retrato. También puedes hacerlo más adelante.</p>
-      </section>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={labelClass}><span className={labelTextClass}>Pronombres (opcional)</span>
           <input value={char.pronouns ?? ''} onChange={(e) => patch({ pronouns: e.target.value })} placeholder="Ella, él, elle…" className={inputClass} /></label>

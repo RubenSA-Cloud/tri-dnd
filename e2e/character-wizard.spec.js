@@ -93,3 +93,36 @@ test('la miniatura sigue las elecciones del borrador y conserva su pintura al re
   await expect(page.getByRole('button', { name: /Vista previa/ })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('los conjuntos del creador se autoguardan incluso sin WebGL',async ({page,context})=>{
+  await registerInContext(context,{ username:uniqueUser('peana') });
+  const {character}=await (await context.request.post('/api/characters',{data:{kind:'pj'}})).json();
+  const path='/api/characters/'+character.id;
+  await context.request.put(path,{data:{wizard_step:7,wizard_data:{flowVersion:WIZARD_FLOW_VERSION},name:'Alda'}});
+  await page.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args) {
+      return type==='webgl2' ? null : original.call(this,type,...args);
+    };
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/personajes/'+character.id+'/asistente');
+  const workshop=page.getByRole('region',{name:'Personalizar miniatura'});
+  const click=name=>workshop.getByRole('button',{name,exact:true}).click();
+  await click('Peana');
+  await click('Peana · Lava');
+  await click('Favoritos');
+  await workshop.getByLabel('Nombre del conjunto').fill('Volcán');
+  await click('Añadir actual');
+  await click('Azar');
+  await expect.poll(async ()=>(await (await context.request.get(path)).json()).character.miniature_favorites)
+    .toEqual([{name:'Volcán',paint:{base:'lava'}}]);
+  await page.reload();
+  await click('Favoritos');
+  await expect(workshop.getByText(/^Cambios ·/)).toBeVisible();
+  await click('Aplicar conjunto');
+  await expect.poll(async ()=>(await (await context.request.get(path)).json()).character.miniature)
+    .toEqual({base:'lava'});
+  await expect(workshop.locator('canvas')).toHaveCount(0);
+  await expect(workshop.locator('.hero-picture img')).toBeVisible();
+});

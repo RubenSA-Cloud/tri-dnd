@@ -1,4 +1,7 @@
 import { useId, useState } from 'react';
+import { useStudio } from './Studio.jsx';
+import { Cuts, Pedestals, Favorites } from './Collections.jsx';
+import { variation } from './variations.js';
 import { Sigil } from '../main-menu/GameArt.jsx';
 import { api } from '../../api.js';
 import { defaults, paints, paintModel } from './palette.js';
@@ -54,9 +57,19 @@ const groups = {
   Pintura: [
     ['cloth','Tela',['class','wine','pine','sea','indigo','ochre','ivory','coal']],
     ['trim','Metal',['gold','silver','copper']],
-    ['base','Peana',['slate','moss','sand','snow']],
   ],
 };
+
+function differences(current,saved) {
+  const names = Object.fromEntries(Object.values(groups).flat().map(([key,title])=>[key,title]));
+  Object.assign(names,{base:'Peana',rim:'Borde',pack:'Mochila',pouches:'Bolsas',carry:'Armas',quiver:'Carcaj',
+    shieldStyle:'Escudo',shieldDye:'Escudo',book:'Grimorio'});
+  const changes = new Set();
+  for (const key of new Set([...Object.keys(current),...Object.keys(saved)])) {
+    if (current[key]!==saved[key]) changes.add(names[key] ?? garments[key.replace(/Dye$/,'')]?.title ?? classDetails[key]?.title);
+  }
+  return changes.size ? 'Cambios · '+[...changes].join(', ') : 'El aspecto coincide con el actual.';
+}
 
 // Se puede recorrer cada variante sin volver a abrir la lista.
 function Choice({ title, options, value, onChange }) {
@@ -143,6 +156,7 @@ function ClassDetails({ visual, choose, setRear, webGL }) {
 }
 
 function Wardrobe({ visual, choose, setPaint, setRear, webGL }) {
+  const {focus} = useStudio();
   const [details,setDetails] = useState(false);
   const [part,setPart] = useState('chest');
   const { outfit } = paintModel(visual);
@@ -152,9 +166,13 @@ function Wardrobe({ visual, choose, setPaint, setRear, webGL }) {
   const tint = part+'Dye';
   const customized = key => paint[key] || paint[key+'Dye'];
   const modified=Object.keys(garments).some(customized) || Object.keys(classDetails).some(key=>paint[key]);
+  function setCut(value) {
+    choose(part,value);
+    focus(part,part==='cloak');
+  }
   function switchPanel(show) {
     setDetails(show);
-    setRear(false);
+    focus(show ? false : part,!show && part==='cloak');
   }
   return (
     <div className="wardrobe">
@@ -165,7 +183,7 @@ function Wardrobe({ visual, choose, setPaint, setRear, webGL }) {
       {details ? <ClassDetails visual={visual} choose={choose} setRear={setRear} webGL={webGL} /> : <>
         <div className="wardrobe-parts" role="group" aria-label="Piezas del atuendo">
           {Object.entries(garments).map(([key,item]) => (
-            <button type="button" key={key} aria-pressed={key===part} onClick={()=>setPart(key)}>
+            <button type="button" key={key} aria-pressed={key===part} onClick={()=>{setPart(key);focus(key,key==='cloak');}}>
               <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor"
                 strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round"><path d={icons[key]} /></svg>
               {item.title}
@@ -174,8 +192,9 @@ function Wardrobe({ visual, choose, setPaint, setRear, webGL }) {
           ))}
         </div>
         <Choice title="Corte" options={{ auto:'De clase', ...cuts }} value={paint[part] ?? 'auto'}
-          onChange={value=>choose(part,value)} />
-        <p className="hero-muted">Corte automático · {cuts[standard]}</p>
+          onChange={setCut} />
+        <Cuts visual={visual} part={part} standard={standard} setCut={setCut} />
+        <p className="hero-muted">✦ Corte automático · {cuts[standard]}</p>
         {cut!=='none' && <fieldset className="paint-swatches">
           <legend>Tinte · {labels[paint[tint]] ?? 'Automático'}</legend>
           {['auto',...garmentDyes].map(color=>{
@@ -190,18 +209,23 @@ function Wardrobe({ visual, choose, setPaint, setRear, webGL }) {
         {part==='boots' && outfit.skirt.cut==='robe' && <p className="hero-muted">La túnica larga cubre gran parte de las botas.</p>}
       </>}
       {modified &&
-        <button type="button" className="wardrobe-reset" onClick={()=>{setPaint(resetWardrobe(paint));setRear(false);}}>Restaurar atuendo de clase</button>}
+        <button type="button" className="wardrobe-reset" onClick={()=>{setPaint(resetWardrobe(paint));focus(false);}}>Restaurar atuendo de clase</button>}
     </div>
   );
 }
 
-export default function Workshop({ hero, visual, setPaint, setCloseUp, setRear, onSave, onClose, webGL }) {
+export default function Workshop({ hero, visual, setPaint, onSave, onClose, webGL }) {
+  const {open} = useStudio();
+  const [favorites,setFavorites] = useState(hero.miniature_favorites ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function save() {
     setBusy(true);
     try {
-      const { character } = await api('/characters/' + hero.id, { method: 'PUT', body: { miniature: visual.paint } });
+      const { character } = await api('/characters/' + hero.id, { method: 'PUT', body: {
+        miniature: visual.paint, ...(favorites!==hero.miniature_favorites && {miniature_favorites:favorites}),
+      } });
+      open('Figura');
       onSave(character);
     } catch (cause) {
       setError(cause.message);
@@ -212,11 +236,11 @@ export default function Workshop({ hero, visual, setPaint, setCloseUp, setRear, 
     <section className="paint-workshop" aria-label="Personalizar miniatura">
       <h3>{hero.name}</h3>
       <p className="hero-muted">{webGL ? 'Los cambios de aspecto no alteran la ficha ni el tamaño en el tablero.' : 'Vista previa 3D no disponible en este dispositivo.'}</p>
-      <PaintControls webGL={webGL} visual={visual} setPaint={setPaint} setCloseUp={setCloseUp} setRear={setRear} busy={busy}>
+      <PaintControls webGL={webGL} visual={visual} setPaint={setPaint} favorites={favorites} setFavorites={setFavorites} busy={busy}>
         {error && <p role="alert">{error}</p>}
         <div className="hero-actions">
           <button className="hero-upgrade" onClick={save}>{busy ? 'Guardando…' : 'Guardar miniatura'}</button>
-          <button onClick={onClose}>Cancelar</button>
+          <button onClick={()=>{open('Figura');onClose();}}>Cancelar</button>
         </div>
       </PaintControls>
     </section>
@@ -224,14 +248,26 @@ export default function Workshop({ hero, visual, setPaint, setCloseUp, setRear, 
 }
 
 // El Salón confirma la pintura al guardar. El asistente la incorpora al borrador.
-export function PaintControls({ webGL, visual, setPaint, setCloseUp, setRear, busy = false, children }) {
-  const [tab, setTab] = useState('Figura');
-  const [travel,setTravel] = useState(false);
-  function open(name,back=false) {
-    setTab(name);
-    setTravel(back);
-    setCloseUp(!back && ['Rasgos','Marcas','Cabeza','Extras'].includes(name));
-    setRear(back);
+export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFavorites:commitFavorites, busy = false, children }) {
+  const {tab,open,focus,setCloseUp,setRear,setPortrait} = useStudio();
+  const [history,setHistory] = useState([]);
+  const [back,setTravel] = useState(false);
+  const travel = tab==='Extras' && back;
+  function setPaint(paint) {
+    setPortrait(false);
+    setHistory(records=>[...records.slice(-19),{paint:visual.paint}]);
+    commit(paint);
+  }
+  function setFavorites(next) {
+    setHistory(records=>[...records.slice(-19),{favorites}]);
+    commitFavorites(next);
+  }
+  function undo() {
+    const previous = history.at(-1);
+    if (previous.favorites) commitFavorites(previous.favorites);
+    else commit(previous.paint);
+    setHistory(history.slice(0,-1));
+    setPortrait(false);
   }
   const selected = { ...defaults(visual), ...visual.paint };
   const dragon = visual.race === 'dragonborn';
@@ -246,15 +282,24 @@ export function PaintControls({ webGL, visual, setPaint, setCloseUp, setRear, bu
   }
   return (
     <>
+      <div className="studio-tools">
+        <button type="button" disabled={busy} onClick={()=>{setPaint(variation(visual));focus(false);}}><Sigil name="die" size={16}/>Azar</button>
+        <button type="button" disabled={busy || !history.length} onClick={undo}>Deshacer</button>
+        <button type="button" aria-pressed={tab==='Peana'} onClick={()=>open('Peana')}>Peana</button>
+        <button type="button" aria-pressed={tab==='Favoritos'} onClick={()=>open('Favoritos')}>Favoritos</button>
+      </div>
       <div className="hero-modes">
-        {Object.keys(groups).map((name) => <button key={name} onClick={() => open(name)} aria-pressed={tab === name}>{name}</button>)}
+        {Object.keys(groups).map((name) => <button key={name} onClick={() => {setTravel(false);open(name);}} aria-pressed={tab === name}>{name}</button>)}
       </div>
       <fieldset disabled={busy}>
+        {tab==='Peana' && <Pedestals visual={visual} choose={choose} />}
+        {tab==='Favoritos' && <Favorites visual={visual} favorites={favorites} setFavorites={setFavorites}
+          labels={labels} differences={differences} apply={paint=>{setPaint(paint);focus(false);}} />}
         {tab==='Atuendo' && <Wardrobe webGL={webGL} visual={visual} choose={choose} setPaint={setPaint} setRear={setRear} />}
         {tab==='Armas' && <Armory visual={visual} choose={choose} />}
         {tab==='Extras' && <div className="extra-modes">
-          <button type="button" aria-pressed={!travel} onClick={()=>open('Extras')}>Joyas</button>
-          <button type="button" aria-pressed={travel} onClick={()=>open('Extras',true)}>Viaje</button>
+          <button type="button" aria-pressed={!travel} onClick={()=>{setTravel(false);focus(true);}}>Joyas</button>
+          <button type="button" aria-pressed={travel} onClick={()=>{setTravel(true);focus(false,true);}}>Viaje</button>
         </div>}
         {travel && <>
           <Choice title="Mochila" options={{natural:'Ninguna',satchel:'Morral',hiker:'De camino',expedition:'Expedición'}}
@@ -263,7 +308,7 @@ export function PaintControls({ webGL, visual, setPaint, setCloseUp, setRear, bu
             value={selected.pouches} onChange={value=>{choose('pouches',value);setCloseUp(false);setRear(false);}} />
           <p className="hero-muted">Los frascos y bolsas son decorativos. El inventario se gestiona en la ficha.</p>
         </>}
-        {!travel && groups[tab].map(([key,label,options]) => {
+        {!travel && groups[tab]?.map(([key,label,options]) => {
           const title = dragon && key === 'nose' ? 'Hocico' : label;
           if (dragon && ['hair','hairColor','beard'].includes(key)) return null;
           return Array.isArray(options) ? (

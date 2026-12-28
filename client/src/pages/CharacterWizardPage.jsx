@@ -192,7 +192,12 @@ export default function CharacterWizardPage() {
       setChar((c) => (c ? { ...c, ...fields } : c));
       setStepErrors({});
       if ('campaign_id' in fields) setChoicesLoading(true);
-      Object.assign(pendingRef.current, fields);
+      // El endpoint del retrato ya lo ha guardado. Evita reenviar una URL
+      // antigua si se cambia la imagen mientras se autoguarda el borrador.
+      const pending = { ...fields };
+      delete pending.avatar_path;
+      if (!Object.keys(pending).length) return;
+      Object.assign(pendingRef.current, pending);
       setSaveState('pending');
       clearTimeout(timerRef.current);
       timerRef.current = setTimeout(flush, 800);

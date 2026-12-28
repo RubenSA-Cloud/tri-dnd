@@ -8,7 +8,7 @@ export function portraits(hero) {
   if (hero.class_index) sources.push(creatorArt('classes', hero.class_index));
   else if (hero.race_index) sources.push(creatorArt('races', hero.race_index));
   else sources.push(UNFORGED_PREVIEW_ART);
-  sources.push(creatorArtFallback('classes', hero.class_index));
+  sources.push(hero.class_index ? creatorArtFallback('classes', hero.class_index) : creatorArtFallback('races', hero.race_index));
   return [...new Set(sources.filter(Boolean))];
 }
 

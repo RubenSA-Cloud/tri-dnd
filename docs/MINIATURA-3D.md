@@ -270,6 +270,25 @@ En **Atuendo → Distintivos**, ✦ indica el valor que sigue a la clase. Se pue
 
 El laúd es ornamental, al igual que las ganzúas y las dagas bordadas. Las armas de mano y enfundadas dependen del equipo. Las prendas y distintivos se añaden a la misma malla. El tablero conserva el contorno con menos segmentos en adornos, dedos y articulaciones. Los emblemas de campaña se han reservado para otra entrega.
 
+#### Creador y Salón · #177, bloque 4
+
+[Identidad en el creador](capturas/creador-peanas.jpg) · [Detalle de peana](capturas/salon-peana.jpg) · [Retrato en el Salón](capturas/salon-retrato.jpg) · [Vista de 390 px](capturas/creador-peana-movil.jpg). Capturas locales de un personaje ficticio con la ilustración de clase de la aplicación.
+
+En **Identidad** y en el **Salón**, pulsa el medallón para ampliar el retrato o la muestra de peana para ver el terreno y su borde. **Cuerpo** recupera la vista completa. En **Atuendo → Prendas**, elegir la pieza encuadra la zona y gira la figura para ver la capa. Se puede arrastrar o usar las flechas de giro. El catálogo muestra el corte despejado de armas, escudo y mochila. ✦ señala el corte de referencia y «De clase» vuelve al seguimiento automático.
+
+**Azar** combina rasgos de especie, colores de clase y complexión según la armadura. Mantiene la elección de casco y la forma de llevar el equipo. **Deshacer** recorre hasta veinte cambios de esta edición. En **Favoritos**, pon un nombre al aspecto actual, añade el conjunto y selecciona otro para compararlos antes de pulsar «Aplicar conjunto». Los seis espacios son por personaje. La migración 91 guarda únicamente nombres y pintura en `miniature_favorites`. Solo el dueño los recibe. El asistente los autoguarda y en el Salón se confirman junto con la pintura o se descartan con «Cancelar».
+
+| Situación | Comportamiento del taller |
+| --- | --- |
+| Perfil anterior | Sin favoritos. Si no había terreno, el explorador usa musgo y el resto pizarra. El borde sigue al metal hasta elegir otro. |
+| Retrato personal | Tiene prioridad la imagen de `avatar_path`. Subir, generar o quitar el retrato se guarda por separado al momento. El azar y los conjuntos conservan esa imagen. |
+| Sin imagen personal | Se usa la ilustración de clase, la de especie si aún no hay clase o la imagen inicial. Una imagen ausente puede recurrir al icono. |
+| Peana personal | Se conservan el terreno y el borde. El tablero simplifica el terreno y mantiene sus propios indicadores, tamaño y área de selección. No hay sustitución por campaña. |
+| Sin WebGL | Retrato, listas de cortes, muestras de color y comparación textual. El editor funciona sin el catálogo de imágenes 3D. |
+| Movimiento reducido | Se conserva el giro manual y se omite la demostración. La elección de miniaturas en el tablero es independiente. |
+
+El visor comparte su contexto WebGL y sus luces con `catalog.js`. Se dibuja como máximo una muestra por fotograma y se conservan hasta 48 imágenes por visor. Las tarjetas usan imágenes estáticas. Quedan pendientes en §17 la política de capturas del bloque 6 y las posibles peanas de campaña.
+
 **Comparación visual** con la misma especie humana, pose de guardia, equipo vacío, cámara e iluminación por serie. [Antes en el tablero](capturas/clases-antes.png) · [Después en el tablero con idénticos tintes](capturas/clases-tablero.png) · [Taller con colores de clase](capturas/clases-taller.png). Son capturas de la geometría procedural y sus materiales, sin imágenes de jugadores.
 
 [Armaduras a la misma luz](capturas/armaduras-3d.png) · [Versión de tablero](capturas/armaduras-tablero.png) · [Armas y escudos](capturas/armas-y-escudos.png) · [Marcas y expresiones](capturas/personalidad.png) · [Equipo de viaje y poses](capturas/equipo-viaje.png). Para repetir la revisión de las nueve especies, combinar constituciones y poses y girar la cámara de frente, perfil y espalda. [Humano, enano y elfo](capturas/vistas0.png) · [Semielfo, gnomo y mediano](capturas/vistas3.png) · [Semiorco, tiefling y dracónido](capturas/vistas6.png).

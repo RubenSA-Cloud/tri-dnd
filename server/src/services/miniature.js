@@ -48,13 +48,20 @@ const OPTIONS = {
   shieldDye: garmentDyes,
   cloth: ['class', 'wine', 'pine', 'sea', 'indigo', 'ochre', 'ivory', 'coal'],
   trim: ['gold', 'silver', 'copper'],
-  base: ['slate', 'moss', 'sand', 'snow'],
+  base: ['slate', 'moss', 'sand', 'snow', 'lava', 'temple'],
+  rim: ['gold','silver','copper','coal'],
   pose: ['guard', 'advance', 'rest'],
 };
 
 export function validMiniature(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     && Object.entries(value).every(([key, choice]) => Object.hasOwn(OPTIONS, key) && OPTIONS[key].includes(choice));
+}
+
+export function validFavorites(sets) {
+  return Array.isArray(sets) && sets.length <= 6 && sets.every(set =>
+    set && typeof set.name === 'string' && set.name.trim() && set.name.length <= 32
+    && validMiniature(set.paint) && Object.keys(set).length === 2);
 }
 
 const races = ['human','elf','half-elf','dwarf','gnome','halfling','half-orc','tiefling','dragonborn'];

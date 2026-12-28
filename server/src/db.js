@@ -1676,6 +1676,13 @@ export const migrations = [
     data TEXT NOT NULL DEFAULT '{}'
   );
   `,
+  // Solo el propietario ve los conjuntos. No forman parte de la ficha pública.
+  `
+  CREATE TABLE miniature_favorites (
+    character_id INTEGER PRIMARY KEY REFERENCES characters(id) ON DELETE CASCADE,
+    sets TEXT NOT NULL
+  );
+  `,
 ];
 
 export function runMigrations() {

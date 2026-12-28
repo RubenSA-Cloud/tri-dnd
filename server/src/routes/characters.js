@@ -1,7 +1,7 @@
 import { Router, raw as expressRaw } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { validMiniature, tableMiniature } from '../services/miniature.js';
+import { validFavorites, validMiniature, tableMiniature } from '../services/miniature.js';
 import { db } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { AVATAR_UPLOADS_DIR } from '../config.js';
@@ -66,8 +66,16 @@ function withHealing(spells) {
     String(spell.index).startsWith('custom:') ? spell : { ...spell, heals: healing.has(spell.index) }) };
 }
 
-function serialize(row) {
-  const c = { ...row, visual: tableMiniature(row) };
+function serialize(row, viewerId) {
+  const { miniature_favorites, ...fields } = row;
+  const c = { ...fields, visual: tableMiniature(row) };
+  if (viewerId === row.user_id) {
+    // El listado ya carga los conjuntos de todos los personajes en una sola consulta.
+    const sets = miniature_favorites === undefined
+      ? db.prepare('SELECT sets FROM miniature_favorites WHERE character_id = ?').get(row.id)?.sets
+      : miniature_favorites;
+    c.miniature_favorites = JSON.parse(sets ?? '[]');
+  }
   for (const f of JSON_FIELDS) c[f] = JSON.parse(row[f]);
   if (c.kind === 'pj') c.spells = withHealing(c.spells);
   // Calculado: null significa que esta ficha lanza sin límite de espacios.
@@ -104,9 +112,11 @@ function slotAdjuster(row, userId) {
 
 charactersRouter.get('/', (req, res) => {
   const rows = db
-    .prepare('SELECT * FROM characters WHERE user_id = ? ORDER BY updated_at DESC')
+    .prepare(`SELECT c.*, f.sets AS miniature_favorites FROM characters c
+      LEFT JOIN miniature_favorites f ON f.character_id = c.id
+      WHERE c.user_id = ? ORDER BY c.updated_at DESC`)
     .all(req.user.id);
-  res.json({ characters: rows.map(serialize) });
+  res.json({ characters: rows.map(row => serialize(row, req.user.id)) });
 });
 
 charactersRouter.post('/', (req, res) => {
@@ -128,7 +138,7 @@ charactersRouter.post('/', (req, res) => {
       cleanDmCategory
     );
   const row = db.prepare('SELECT * FROM characters WHERE id = ?').get(info.lastInsertRowid);
-  res.status(201).json({ character: serialize(row) });
+  res.status(201).json({ character: serialize(row, req.user.id) });
 });
 
 // Lectura: cualquier usuario autenticado (las fichas de compañeros se ven en solo lectura)
@@ -145,7 +155,7 @@ charactersRouter.get('/:id', (req, res) => {
   // necesita — a un compañero no le hace falta el detalle.
   const own = row.user_id === req.user.id;
   res.json({
-    character: serialize(row),
+    character: serialize(row, req.user.id),
     editable: own,
     canAdjustSlots: Boolean(slotAdjuster(row, req.user.id)),
     leveling: own && row.kind === 'pj'
@@ -175,7 +185,7 @@ charactersRouter.post('/:id/dados-de-golpe', (req, res) => {
     notifyCampaignMap(updated.campaign_id);
     notifyCombat(updated.campaign_id);
   }
-  res.json({ character: serialize(updated), healed: result.healed, hitDice: result.hitDice });
+  res.json({ character: serialize(updated, req.user.id), healed: result.healed, hitDice: result.hitDice });
 });
 
 // Alcance, duración, ritual y concentración de lo que sabe la ficha, para
@@ -236,7 +246,7 @@ charactersRouter.post('/:id/recursos', (req, res) => {
         characterId: row.id, resource, amount, level, slots, option: resolved ? option ?? null : 'narrado',
       });
   if (!result.ok) return res.status(400).json({ error: result.error });
-  res.json({ ...result, character: serialize(db.prepare('SELECT * FROM characters WHERE id = ?').get(row.id)) });
+  res.json({ ...result, character: serialize(db.prepare('SELECT * FROM characters WHERE id = ?').get(row.id), req.user.id) });
 });
 
 // Corrección manual del DM, siempre con aviso en la mesa.
@@ -299,7 +309,7 @@ charactersRouter.post('/:id/subir-nivel', (req, res) => {
   // el tracker y un pendiente menos para el DM.
   announceSheet(updated);
   postSystemMessage(updated.campaign_id, `${updated.name} sube a nivel ${updated.level}.`);
-  res.json({ character: serialize(updated), gained: result.gained, history: levelHistory(row.id) });
+  res.json({ character: serialize(updated, req.user.id), gained: result.gained, history: levelHistory(row.id) });
 });
 
 function announceSheet(row) {
@@ -394,7 +404,7 @@ charactersRouter.patch(
       avatarUrl,
       row.id
     );
-    res.json({ character: serialize(db.prepare('SELECT * FROM characters WHERE id = ?').get(row.id)) });
+    res.json({ character: serialize(db.prepare('SELECT * FROM characters WHERE id = ?').get(row.id), req.user.id) });
   }
 );
 
@@ -402,7 +412,7 @@ charactersRouter.delete('/:id/avatar', (req, res) => {
   const row = getOwned(req, res);
   if (!row) return;
   db.prepare("UPDATE characters SET avatar_path = NULL, updated_at = datetime('now') WHERE id = ?").run(row.id);
-  res.json({ character: serialize(db.prepare('SELECT * FROM characters WHERE id = ?').get(row.id)) });
+  res.json({ character: serialize(db.prepare('SELECT * FROM characters WHERE id = ?').get(row.id), req.user.id) });
 });
 
 charactersRouter.post('/:id/avatar/generar', async (req, res) => {
@@ -423,7 +433,7 @@ charactersRouter.post('/:id/avatar/generar', async (req, res) => {
       avatarUrl,
       row.id
     );
-    res.json({ character: serialize(db.prepare('SELECT * FROM characters WHERE id = ?').get(row.id)) });
+    res.json({ character: serialize(db.prepare('SELECT * FROM characters WHERE id = ?').get(row.id), req.user.id) });
   } catch (error) {
     res.status(502).json({ error: error.message || 'No se pudo generar el icono' });
   }
@@ -570,7 +580,11 @@ charactersRouter.put('/:id', (req, res) => {
     updates.push(`${key} = ?`);
     values.push(JSON_FIELDS.includes(key) ? JSON.stringify(value) : value);
   }
-  if (updates.length === 0) return res.status(400).json({ error: 'Nada que actualizar' });
+  const favorites = req.body?.miniature_favorites;
+  if (favorites !== undefined && !validFavorites(favorites)) {
+    return res.status(400).json({ error: 'Conjuntos de miniatura no válidos' });
+  }
+  if (updates.length === 0 && favorites === undefined) return res.status(400).json({ error: 'Nada que actualizar' });
   if (plainUpdates.status === 'complete' && !canComplete(row, plainUpdates)) {
     return res.status(400).json({
       error: 'Faltan datos obligatorios (nombre, clase, raza o nivel) para completar el personaje',
@@ -638,9 +652,15 @@ charactersRouter.put('/:id', (req, res) => {
     values.push(computedAc);
   }
 
-  db.prepare(
-    `UPDATE characters SET ${updates.join(', ')}, updated_at = datetime('now') WHERE id = ?`
-  ).run(...values, row.id);
+  // En el Salón se confirman juntos el aspecto y los conjuntos de esta edición.
+  db.transaction(() => {
+    if (favorites !== undefined) {
+      db.prepare(`INSERT INTO miniature_favorites (character_id, sets) VALUES (?, ?)
+        ON CONFLICT(character_id) DO UPDATE SET sets = excluded.sets`).run(row.id, JSON.stringify(favorites));
+    }
+    updates.push("updated_at = datetime('now')");
+    db.prepare(`UPDATE characters SET ${updates.join(', ')} WHERE id = ?`).run(...values, row.id);
+  })();
   const updated = db.prepare('SELECT * FROM characters WHERE id = ?').get(row.id);
 
   if ('hp_current' in plainUpdates && updated.campaign_id) {
@@ -674,7 +694,7 @@ charactersRouter.put('/:id', (req, res) => {
   if (updated.campaign_id && updated.ac !== row.ac) {
     notifyCombat(updated.campaign_id);
   }
-  res.json({ character: serialize(updated) });
+  res.json({ character: serialize(updated, req.user.id) });
 });
 
 charactersRouter.delete('/:id', (req, res) => {

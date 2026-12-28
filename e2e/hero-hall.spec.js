@@ -235,3 +235,67 @@ test('los distintivos se mezclan por teclado y restaurar el atuendo conserva la 
   expect((await (await context.request.get(url)).json()).character.miniature).toEqual({scar:'cheek'});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('un solo visor para retrato, peana, catálogo, azar y conjuntos recuperables', async ({ context,page })=>{
+  test.setTimeout(60000);
+  await registerInContext(context,{username:uniqueUser('taller')});
+  const {character} = await (await context.request.post('/api/characters',{data:{name:'Mara'}})).json();
+  const url = '/api/characters/'+character.id;
+  const read = async ()=>(await (await context.request.get(url)).json()).character;
+  const button = name=>page.getByRole('button',{name,exact:true});
+  const click = name=>button(name).click();
+  const add = async name=>{
+    await page.getByLabel('Nombre del conjunto').fill(name);
+    await click('Añadir actual');
+  };
+  await page.goto('/personajes');
+  await click('Retrato');
+  await click('Cambiar retrato');
+  const buffer = await page.locator('.hero-showcase > .hero-picture').screenshot();
+  await page.locator('#character-avatar-file-input').setInputFiles({name:'retrato.png',mimeType:'image/png',buffer});
+  await expect(page.locator('.hero-picture img')).toHaveAttribute('src',/uploads\/avatars/);
+  const initial = await read();
+  await click('Miniatura');
+  await click('Personalizar peana');
+  await expect(page.locator('.bases img')).toHaveCount(6);
+  await click('Peana · Templo');
+  await click('Borde · Plata');
+  await click('Atuendo');
+  await expect(page.locator('.cuts img')).toHaveCount(8);
+  await expect(page.locator('.hero-stage canvas')).toHaveCount(1);
+  await click('Corte · Escamas');
+  await expect(page.getByLabel('Corte',{exact:true})).toHaveValue('scales');
+  await click('Girar a la izquierda');
+  await click('Cuerpo');
+  await click('Favoritos');
+  await add('Guardia');
+  await click('Azar');
+  await expect(page.locator('.studio-compare img')).toHaveCount(2);
+  await expect(page.getByText(/^Cambios ·/)).toBeVisible();
+  await click('Deshacer');
+  await expect(page.getByText('El aspecto coincide con el actual.')).toBeVisible();
+  await click('Azar');
+  await add('Viaje');
+  await click('Guardar miniatura');
+  await expect(button('Personalizar')).toBeVisible();
+  await page.reload();
+  await click('Personalizar');
+  await click('Favoritos');
+  await click('Guardia');
+  await click('Aplicar conjunto');
+  await click('Quitar favorito');
+  await click('Cancelar');
+  const previous = await read();
+  expect(previous.miniature_favorites).toHaveLength(2);
+  expect(previous.miniature).toEqual(previous.miniature_favorites[1].paint);
+  await click('Personalizar');
+  await click('Favoritos');
+  await click('Aplicar conjunto');
+  await click('Guardar miniatura');
+  await expect(button('Personalizar')).toBeVisible();
+  const saved = await read();
+  expect(saved.miniature).toEqual({base:'temple',rim:'silver',chest:'scales'});
+  for (const key of ['inventory','avatar_path','race_index','class_index','ac','hp_max']) {
+    expect(saved[key]).toEqual(initial[key]);
+  }
+});

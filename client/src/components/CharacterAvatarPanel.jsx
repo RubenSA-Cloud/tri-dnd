@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
 export default function CharacterAvatarPanel({
-  avatarUrl, placeholderUrl, placeholderFallbackUrl, editable, busy, error, onUpload, onGenerate, onRemove,
+  portraitMode = false, avatarUrl, placeholderUrl, placeholderFallbackUrl, editable, busy, error, onUpload, onGenerate, onRemove,
 }) {
   const fileInputRef = useRef(null);
   const [open, setOpen] = useState(false);
@@ -53,7 +53,7 @@ export default function CharacterAvatarPanel({
             onClick={() => setOpen((v) => !v)}
             className="self-center rounded-sm border border-gold/25 px-3 py-1 font-display text-xs uppercase tracking-widest text-gold/80 hover:border-gold hover:text-gold sm:self-start"
           >
-            {open ? 'Cerrar' : 'Cambiar icono'}
+            {open ? 'Cerrar' : portraitMode ? 'Cambiar retrato' : 'Cambiar icono'}
           </button>
 
           {open && (
@@ -111,7 +111,7 @@ export default function CharacterAvatarPanel({
                 disabled={busy || !avatarUrl}
                 className="min-h-9 w-full rounded-sm border border-blood/50 px-3 text-sm text-blood hover:bg-blood/10 disabled:opacity-40"
               >
-                Quitar icono
+                {portraitMode ? 'Quitar retrato' : 'Quitar icono'}
               </button>
 
               {error && <p className="text-xs text-blood">{error}</p>}

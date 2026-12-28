@@ -8,6 +8,7 @@ export const paints = {
   coal: '#252532', chestnut: '#573427', auburn: '#a44a27', wheat: '#d5a252',
   silver: '#c4cbd0', snow: '#e6edf2', pine: '#275f48', sea: '#177583',
   indigo: '#453d83', ochre: '#cb8127', gold: '#e3b15b', slate: '#48444a', moss: '#606532',
+  lava: '#432c35', temple: '#bab6a3',
 };
 const classColor = {
   wizard: '#395999', sorcerer: '#9d3547', warlock: '#76479e', bard: '#993968',
@@ -52,7 +53,18 @@ export function paintModel(visual) {
 // Encuadre ortográfico. La vista de rostro comparte el centro de la escultura.
 export function figureFrame(visual, { width, height }, closeUp) {
   if (!closeUp) return { zoom: Math.min(width/2.95,height/4.36), center: 1.73, tilt: .134 };
-  const { headY, headSize } = paintModel(visual);
+  const { headY, headSize, h, w } = paintModel(visual);
+  if (closeUp === 'base') return { zoom:Math.min(width/2.65,height/2.25), center:.24, tilt:.49 };
+  // Altura del centro, anchura y altura del recorte en unidades de la escultura.
+  const part = {
+    chest:[1.93,1.58,1.49], shoulders:[2.13,2.1,1.6], collar:[2.26,1.43,1.2],
+    cloak:[1.42,2.37,2.98], cuffs:[1.7,2.05,1.6], belt:[1.46,1.53,1.21],
+    skirt:[1,1.74,1.78], boots:[.41,1.84,1.29],
+  }[closeUp];
+  if (part) return {
+    zoom:Math.min(width/(part[1]*w),height/(part[2]*h)),
+    center:part[0]*h, tilt:.1,
+  };
   return {
     zoom: Math.min(width/1.53,height/1.49)/headSize,
     center: headY-.045*headSize,

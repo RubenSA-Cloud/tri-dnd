@@ -4,7 +4,8 @@
 
 - [x] Armaduras, armas, materiales y accesorios del Salón, el asistente y la mesa. Las apariencias anteriores conservan sus ajustes.
 - [x] Doce estilos de clase, tres distintivos intercambiables y ocho prendas con corte y tinte. [Comparativas y pruebas](docs/MINIATURA-3D.md#figuras-de-sobremesa).
-- [ ] Pendientes los emblemas de campaña, el catálogo visual y los favoritos, las animaciones de clase y los retratos derivados.
+- [x] Creador y Salón con catálogo 3D, enfoque por prenda, peanas, retrato ampliable, azar con deshacer y seis favoritos privados por personaje. [Guía y capturas](docs/MINIATURA-3D.md#creador-y-salón--177-bloque-4).
+- [ ] Pendientes los emblemas de campaña, las animaciones de clase, los retratos derivados y el equipo legendario.
 
 ## Mesa fiable, niveles y conjuros · desplegado el 27-dic-2026
 

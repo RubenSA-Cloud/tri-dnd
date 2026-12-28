@@ -195,25 +195,86 @@ function workbench(small) {
   return { sling, tailor, drape, loft, joint, facet, orb, block, rod, ring, band, finish, rand, small };
 }
 
-function terrain({ band, orb, rod, rand, small }, m) {
+export function sculptBase(visual) {
+  const tools = workbench(false);
+  terrain(tools,paintModel(visual));
+  return tools.finish();
+}
+
+function terrain({ band, orb, rod, block, rand, small }, m) {
+  const rim = paints[m.rim ?? m.trim];
   const stone = paints[m.base];
   if (!small) {
     band(-.115,1.12,1.065,.16,1,black);
-    band(-.09,1.122,1.11,.03,1,paints[m.trim]);
-    band(-.169,1.124,1.119,.022,1,bronzeColor(m));
+    band(-.09,1.122,1.11,.03,1,rim);
+    band(-.169,1.124,1.119,.022,1,m.rim ? rim : bronzeColor(m));
     for (let i=0;i<24;i++) {
       const t=i*Math.PI/12, x=Math.sin(t), z=Math.cos(t);
-      rod([1.088*x,-.133,1.088*z],[1.119*x,-.133,1.119*z],.014,.011,paints[m.trim],5);
+      rod([1.088*x,-.133,1.088*z],[1.119*x,-.133,1.119*z],.014,.011,rim,5);
     }
   }
   band(-.022,1.06,1.025,.075,1,stone);
-  for (let i=0; i<(small ? 3 : 38); i++) {
+  if (!small && m.base==='temple') {
+    // Mosaico de ocho puntas con orla de teselas.
+    band(.019,.968,.968,.014,1,rim);
+    band(.029,.94,.94,.012,1,stone);
+    for (let i=0;i<32;i++) {
+      const t=i*Math.PI/16, x=Math.sin(t), z=Math.cos(t);
+      block([.85*x,.036,.85*z],[.142,.012,.09],i%4 ? '#514854' : rim,[0,t,0]);
+      if (i%4===0) for (const side of [-1,1]) {
+        rod([.72*x,.039,.72*z],[.28*x+side*.12*z,.039,.28*z-side*.12*x],.014,.042,rim,4);
+      }
+    }
+    return;
+  }
+  if (!small && m.base==='lava') {
+    for (let i=0;i<7;i++) {
+      let x=0,z=0;
+      for (let k=1;k<=5;k++) {
+        const t=(i+rand()*.45)*Math.PI*2/7;
+        const u=.2*k*Math.sin(t), v=.2*k*Math.cos(t);
+        rod([x,.014,z],[u,.014,v],.033,.018,k%2 ? '#ff9429' : '#f04315',4);
+        x=u; z=v;
+      }
+    }
+  }
+  if (!small && m.base==='moss') {
+    for (let i=0; i<10; i++) {
+      const t=i*.628, x=.8*Math.sin(t), z=.8*Math.cos(t);
+      orb([x,.022,z],[.18,.06,.12],i%2 ? '#68772d' : '#475e21',undefined,6);
+      for (let k=-2;k<=2;k++) {
+        const tip=[x+.061*k,.14+.13*rand(),z+.17*rand()];
+        rod([x,.02,z],tip,.046,0,k%2 ? '#89a332' : '#385827',4);
+        if (k===1 && i%2) orb(tip,[.04,.04,.04],'#dba3ee',undefined,5);
+      }
+    }
+    return;
+  }
+  if (!small && m.base==='snow') {
+    for (let i=0; i<6; i++) {
+      const t=i*Math.PI/3, x=.81*Math.sin(t), z=.81*Math.cos(t);
+      orb([x,.034,z],[.22,.075,.16],'#bed1df',undefined,7);
+      for(let k=-1;k<=1;k++) {
+        const tip=[x+k*.095,.14+.18*rand(),z+.05];
+        rod([x,.02,z],tip,.055,.048,'#68aed6',5);
+        rod(tip,[tip[0]+k*.034,tip[1]+.09,tip[2]],.048,0,'#b7eeff',5);
+      }
+    }
+    return;
+  }
+  const count = small ? 3 : m.base==='lava' ? 23 : 38;
+  for (let i=0; i<count; i++) {
     const angle = rand()*6.283, distance = .5+rand()*.45;
     const x = Math.cos(angle)*distance, z = Math.sin(angle)*distance;
     const r = .032+rand()*.075;
-    orb([x,.014,z],[r,r*.55,r*.85],i%4 ? stone : '#82786b',undefined,5);
-    if (!small && i%10 === 1 && m.base !== 'snow') {
-      for (let k=-2; k<=2; k++) rod([x,.02,z],[x+k*.031,.13+rand()*.12,z+rand()*.07],.022,0,m.base === 'moss' ? '#859248' : '#b99756',4);
+    if (!small && m.base==='slate') {
+      block([x,.023,z],[r*2,.035+r*.4,r*1.35],i%3 ? stone : '#675f64',[.05,angle,.12]);
+      continue;
+    }
+    const gravel = m.base==='lava' ? '#261c23' : '#82786b';
+    orb([x,.014,z],[r,r*.55,r*.85],i%4 ? stone : gravel,undefined,5);
+    if (!small && i%10 === 1 && m.base==='sand') {
+      for (let k=-2; k<=2; k++) rod([x,.02,z],[x+k*.031,.13+rand()*.12,z+rand()*.07],.022,0,'#b99756',4);
     }
   }
 }

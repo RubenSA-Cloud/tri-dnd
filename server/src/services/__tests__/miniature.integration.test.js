@@ -69,7 +69,23 @@ test('la pintura se guarda solo por el dueño y la mesa recibe formas sin invent
       const board = (await apiFetch(server.baseUrl,owner,'GET','/api/campaigns/' + created.body.campaign.id + '/mapa-activo')).body.map;
       return board.characterTokens.find(t=>t.characterId===id);
     }
+    assert.deepEqual(before.miniature_favorites,[]);
+    const favorites = [{name:'Bosque privado',paint:{base:'temple',rim:'silver'}},{name:'Forja',paint:{base:'lava'}}];
+    const saveSets = (cookie,sets) => apiFetch(server.baseUrl,cookie,'PUT',url,{miniature_favorites:sets});
+    assert.equal((await saveSets(guest,favorites)).status,403);
+    assert.deepEqual((await saveSets(owner,favorites)).body.character.miniature_favorites,favorites);
+    for (const invalid of [null,{},[{}],Array(7).fill(favorites[0]),[{name:' ',paint:{}}],
+      [{name:'Trampa',paint:{inventory:[]}}],[{name:'Trampa',paint:{},ac:20}]]) {
+      assert.equal((await saveSets(owner,invalid)).status,400);
+    }
+    const invalid = await apiFetch(server.baseUrl,owner,'PUT',url,{miniature:{},miniature_favorites:[null]});
+    assert.equal(invalid.status,400);
+    const own = (await apiFetch(server.baseUrl,owner,'GET',url)).body.character;
+    assert.deepEqual(own.miniature_favorites,favorites);
+    assert.deepEqual(own.miniature,miniature);
+    assert.equal((await apiFetch(server.baseUrl,guest,'GET',url)).body.character.miniature_favorites,undefined);
     const token = await readToken();
+    assert.doesNotMatch(JSON.stringify(token),/Bosque privado|miniature_favorites/);
     assert.deepEqual(token.miniature,{ paint: miniature, style:'wizard', race:'elf', primary:'staff', secondary:null, armor:null });
     assert.doesNotMatch(JSON.stringify(token),/Secreto|oculto|inventory|quarterstaff/);
     const inventory=[

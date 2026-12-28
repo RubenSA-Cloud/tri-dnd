@@ -1,4 +1,6 @@
 import { Canvas, useThree } from '@react-three/fiber';
+import { createCatalog } from './catalog.js';
+import { useStudio } from './Studio.jsx';
 import Miniature from './Miniature.jsx';
 import { figureFrame } from './palette.js';
 
@@ -13,8 +15,9 @@ function FittedFigure({ look, angle, preview, closeUp }) {
 }
 
 export default function HeroFigure({ look, angle, preview, closeUp }) {
+  const {setCatalog} = useStudio();
   return (
-    <Canvas orthographic camera={{ position: [0,0,1000], zoom: 1, far: 3000 }}
+    <Canvas onCreated={state=>setCatalog(createCatalog(state))} orthographic camera={{ position: [0,0,1000], zoom: 1, far: 3000 }}
       frameloop="demand" dpr={[1,1.6]} gl={{ alpha: true, antialias: true }}>
       <hemisphereLight args={['#fff6df','#a4878f',1.45]} />
       <directionalLight position={[-4,6,4]} intensity={3.2} color="#ffdfae" />
