@@ -17,12 +17,13 @@ import { lastCast, spellDataForCharacter, spellFacts, spellRoll } from '../servi
 import { adjustSlots, castNarration, chooseSlot, rememberCast, slotState, spendSlot } from '../services/spellSlots.js';
 import { combatProficienciesForClass } from '../services/classProficiencies.js';
 import {
-  canLevelUp, grantedLevelFor, levelBlock, levelHistory, levelUpCharacter, levelUpPreview, levelUpState, rollLevelHitPoints, saveLevelDraft,
+  canLevelUp, grantedLevelFor, hitDieForClass, levelBlock, levelHistory, levelUpCharacter, levelUpPreview, levelUpState, rollLevelHitPoints, saveLevelDraft,
 } from '../services/leveling.js';
 import {
   correctionOptions, correctionsFor, previewCorrection, proposeCorrection, resolveCorrection, withdrawCorrection,
 } from '../services/levelCorrections.js';
 import { progressionFor, saveProgressionPlan } from '../services/levelPlans.js';
+import { constitutionModifier, startingHitPoints } from '../rules/leveling.js';
 import { classLevel } from '../services/classProgression.js';
 import { spellChoiceLimits } from '../rules/spellChoices.js';
 import { healingSpellIndexes } from '../services/healing.js';
@@ -629,6 +630,26 @@ charactersRouter.put('/:id', (req, res) => {
       plainUpdates.level = 1;
       updates.push('level = ?');
       values.push(1);
+    }
+  }
+
+  // PG iniciales derivados: al terminar la ficha los pone el servidor con la
+  // clase, la CON y el nivel definitivos, diga lo que diga la petición. Va
+  // después del nivel porque entrar en una campaña puede cambiarlo.
+  if (row.kind !== 'boss' && row.status !== 'complete' && plainUpdates.status === 'complete') {
+    const merged = { ...row, ...plainUpdates };
+    const hpMax = startingHitPoints(
+      hitDieForClass(merged.class_index),
+      constitutionModifier(plainUpdates.abilities ?? JSON.parse(row.abilities)),
+      merged.level
+    );
+    for (const key of ['hp_max', 'hp_current']) {
+      plainUpdates[key] = hpMax;
+      if (updates.includes(`${key} = ?`)) values[updates.indexOf(`${key} = ?`)] = hpMax;
+      else {
+        updates.push(`${key} = ?`);
+        values.push(hpMax);
+      }
     }
   }
 

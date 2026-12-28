@@ -25,6 +25,17 @@ export function hitPointsGain(hitDie, conModifier, { method = 'fijo', roll = nul
 }
 
 /**
+ * PG máximos con los que nace un personaje: el dado de golpe entero en el
+ * primer nivel y el valor fijo en los siguientes si la campaña empieza más
+ * arriba. Cada nivel deja al menos 1 PG, igual que al subir.
+ */
+export function startingHitPoints(hitDie, conModifier, level) {
+  const die = Number.isFinite(hitDie) && hitDie > 0 ? hitDie : 8;
+  const first = Math.max(1, die + conModifier);
+  return first + Math.max(0, level - 1) * hitPointsGain(die, conModifier);
+}
+
+/**
  * Reparto válido de una mejora de característica: como mucho 2 puntos en
  * total, ninguno mayor de 2, ninguna característica por encima de 20 y solo
  * las seis del manual.

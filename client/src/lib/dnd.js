@@ -126,12 +126,13 @@ export function proficiencyBonus(level) {
 /**
  * Puntos de golpe máximos estimados con la regla de valor fijo por nivel
  * (máximo del dado de golpe en nivel 1, luego media fija + 1 por nivel):
- * hitDie + conMod en nivel 1, y + (hitDie/2 + 1 + conMod) por cada nivel extra.
+ * hitDie + conMod en nivel 1, y + (hitDie/2 + 1 + conMod) por cada nivel extra,
+ * con 1 PG por nivel como mínimo. Espejo de startingHitPoints del servidor.
  */
 export function estimateHitPoints(hitDie, conModifier, level) {
   if (!hitDie || !level) return 0;
-  const perLevel = Math.floor(hitDie / 2) + 1 + conModifier;
-  return hitDie + conModifier + Math.max(0, level - 1) * perLevel;
+  const perLevel = Math.max(1, Math.floor(hitDie / 2) + 1 + conModifier);
+  return Math.max(1, hitDie + conModifier) + Math.max(0, level - 1) * perLevel;
 }
 
 export function formatModifier(mod) {

@@ -4,6 +4,7 @@ import {
   applyAbilityIncreases,
   hitPointsGain,
   nextHitPoints,
+  startingHitPoints,
   validateAbilityIncreases,
 } from '../leveling.js';
 
@@ -14,6 +15,13 @@ test('el valor fijo de PG es la mitad del dado más uno, y suma CON', () => {
 
 test('un modificador de CON muy negativo nunca deja el nivel a cero PG', () => {
   assert.equal(hitPointsGain(6, -5, { method: 'fijo' }), 1, 'el manual garantiza 1 PG por nivel');
+});
+
+test('los PG iniciales son el dado entero y el valor fijo en los niveles siguientes', () => {
+  assert.equal(startingHitPoints(10, 2, 1), 12, 'd10 + 2');
+  assert.equal(startingHitPoints(10, 2, 3), 28, '12 + 8 + 8');
+  assert.equal(startingHitPoints(6, -5, 3), 3, '1 PG por nivel como mínimo');
+  assert.equal(startingHitPoints(null, 1, 1), 9, 'sin dado conocido se usa d8, como al subir de nivel');
 });
 
 test('la tirada tiene que caber en el dado de golpe', () => {

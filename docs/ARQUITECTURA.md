@@ -332,8 +332,9 @@ completo y rebanada en **[MINIATURA-3D.md](MINIATURA-3D.md)** (rebanada vertical
 - **Rasgos de clase con variantes** (estilos de combate del guerrero): el creador los enseña
   agrupados bajo su rasgo padre, pero la elección sigue haciéndose desde la ficha como texto
   libre, porque los rasgos narrativos no tienen motor de efectos.
-- **Autoridad de PG al finalizar**: el asistente anterior calcula y envía los PG iniciales;
-  conservar esa ruta evita cambiar reglas en la 5b. Centralizar y validar ese cálculo en servidor queda para una fase propia.
+- **Autoridad de PG al finalizar**: resuelta (#62). El servidor deriva los PG iniciales de clase,
+  CON y nivel al pasar la ficha a completa e ignora los que mande la petición. El asistente solo
+  los anticipa. Corregir a mano los PG máximos de una ficha ya terminada sigue permitido.
 
 ### 4.17 Ideas de mesa aparcadas (23-sep-2026)
 Salieron al diseñar las fases 4b–4d del programa de gameplay; Juan decidió dejarlas fuera.

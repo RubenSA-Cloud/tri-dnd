@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { api } from '../api.js';
-import { abilityModifier, estimateHitPoints } from '../lib/dnd.js';
 import { applyRacialBonuses, mergeAutomaticSkills, raceAutomaticSkills, restoreWizardDraft, randomBuild, parseStartingEquipment } from '../lib/wizard.js';
 import { deriveWizardPreview, wizardPreviewDeltas, previewCharacter, buildWizardEquipment } from '../lib/wizardPreview.js';
 import { srdCampaignPath } from '../lib/srdCampaign.js';
@@ -428,13 +427,10 @@ export default function CharacterWizardPage() {
       const invalidStep = STEPS.findIndex((s) => Object.keys(s.validate(char, context)).length > 0);
       if (invalidStep >= 0) { setStep(invalidStep); setStepErrors(STEPS[invalidStep].validate(char, context)); return; }
       if (!await flushNow()) throw new Error('No se pudieron guardar los cambios. Reintenta antes de finalizar.');
-      const conMod = abilityModifier(char.abilities.con);
-      const hpMax = Math.max(1, estimateHitPoints(classDetail?.hit_die ?? 8, conMod, char.level));
-      // La CA la deriva el servidor a partir del inventario (ya aplicada en el
-      // paso de Equipo); aquí solo se cierran PG y estado.
+      // La CA y los PG iniciales los deriva el servidor; aquí solo se cierra la ficha.
       await api(`/characters/${id}`, {
         method: 'PUT',
-        body: { hp_max: hpMax, hp_current: hpMax, status: 'complete' },
+        body: { status: 'complete' },
       });
       localStorage.removeItem('tridnd_sheet_tutorial_seen');
       navigate(`/personajes/${id}?tutorial=1`);
