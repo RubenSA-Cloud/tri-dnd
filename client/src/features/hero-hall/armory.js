@@ -178,15 +178,31 @@ export function isStowed(m,kind) {
   return kind && kind!=='shield' && (m.carry==='stowed' || (!m.carry && m.pose==='rest'));
 }
 
-export function carriedGear(tools,m) {
+export function carriedGear(tools,m,backWidth) {
   const { rod,block,small } = tools;
   const { w,h } = m;
   const trim = steel(paints[m.trim]);
-  const packed=m.pack!=='natural';
+  const packed=m.pack!=='natural', cape=m.outfit.cloak.cut!=='none';
+  const compact=m.pack==='satchel';
+  const armorDepth=m.armor==='Heavy' || m.armor==='Medium' ? .036 : 0;
+  // Los puentes de cuero empiezan dentro del jubón o de la mochila.
+  const support=(p,r)=>{
+    const [x,y,z]=p;
+    const depth=packed ? (compact ? .454 : .535)*w : .157*backWidth(y/h);
+    rod([x*.57,y,-depth],p,r*1.14,r,leather,5);
+    if (!small) rod(p,[x,y,z-r*.93],r*1.08,r*.78,trim,6);
+  };
   const hasBow = [m.primary,m.secondary].includes('bow');
   if (hasBow && m.quiver!=='hide') {
     // El carcaj forma parte de la silueta del arco. No representa munición.
-    const shaft = t=>[w*(packed ? .424+.12*t : .094+.48*t),h*(1.285+1.168*t),w*(-.645+.28*t)];
+    const shaft = t=>{
+      const y=1.285+1.168*t;
+      const x=packed ? .393+.125*t : .12+.396*t;
+      const z=packed ? w*((cape ? .706 : .556)-.191*t) :
+        cape ? w*(.645-.28*t) : (.436+armorDepth-.186*t)*backWidth(y);
+      return [w*x,h*y,-z];
+    };
+    if (!cape) for (const t of [.18,.67]) support(shaft(t),.073*w);
     rod(shaft(0),shaft(1),.115,.151,leather,small ? 6 : 12);
     for(const t of [.014,.924]) rod(shaft(t),shaft(t+.059),.128+t*.036,.13+t*.036,trim,6);
     for(const k of (small ? [-1,1] : [-1,0,1])) {
@@ -220,7 +236,8 @@ export function carriedGear(tools,m) {
     if (Object.hasOwn(blades,kind)) {
       const [length,r,curve]=blades[kind];
       const reach=Math.min(1.13,length)*h;
-      const point = t=>[s*(.437*w+t*.327),1.472*h-t*reach,-.119*w-t*(.51+curve)];
+      const point = t=>[s*(.427*backWidth(1.472)+t*.327),1.472*h-t*reach,-.119*w-t*(.51+curve)];
+      if (!cape) rod([s*.292*backWidth(1.47),1.47*h,-.099*w],point(.038),.074*w,.058*w,leather,5);
       const size=r*.87+.022;
       rod(point(0),point(1),size,size*.58,leather,small ? 5 : 8);
       rod(point(.914),point(1.056),size*.69,.019,trim,5);
@@ -231,10 +248,27 @@ export function carriedGear(tools,m) {
       rod([x,y+.275,z+.14],[x,y+.319,z+.16],.059,.028,trim,5);
     } else {
       const long=kind==='staff' || kind==='spear';
-      const cape=m.outfit.cloak.cut!=='none';
-      const center=[s*.105, (long ? 1.415 : 1.91)*h,-(packed ? (cape ? .951 : .811) : cape ? .691 : .431)*w];
-      tools.sling(center,s*.569,Math.min(1,h+.094),()=>accessory(tools,kind,center,m,s));
-      rod(center,[s*.125,center[1]-.03,-.263*w],.06,.08,leather,5);
+      // La ballesta descansa plana. El asta larga cruza la espalda por
+      // encima de la raíz de la cola y se apoya en el hombro opuesto.
+      const flat=kind==='crossbow';
+      const y=long ? (cape ? 1.415 : 1.596) : 1.934;
+      const depth=packed ? (cape ? .951 : compact ? .67 : .776)*w :
+        cape ? .691*w : (.344+armorDepth)*backWidth(y);
+      const x=long && !cape ? -.149 : .105;
+      const center=[s*x*w,y*h,-depth];
+      const tilt=cape ? .214 : packed ? .025 : long ? .046 : .018;
+      const angle=s*(long && !cape ? .51 : .569);
+      const scale=Math.min(1,h+.094);
+      tools.sling(center,angle,scale,{tilt,flat},()=>{
+        accessory(tools,kind,center,m,s);
+        if (!small) {
+          const strap=t=>flat ? [center[0],center[1]+.053,center[2]+t] :
+            [center[0]+s*(long ? .054+.061*t : .011+.136*t),center[1]+t,center[2]];
+          const radius=flat ? .122 : .072;
+          rod(strap(-.056),strap(.056),radius,radius,leather,8);
+        }
+      });
+      support(center,.067*w);
     }
   }
 }

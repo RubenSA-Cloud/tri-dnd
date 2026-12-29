@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
+import { poseFigure, rigFigure } from './motion.js';
 import { sculpt } from './sculpt.js';
 import { figureFrame, paintModel } from './palette.js';
 import { starterShirts } from '../../../../shared/miniatureLooks.mjs';
@@ -160,7 +161,8 @@ test('las prendas se deforman con las caderas y los dos niveles conservan el mis
           if (skinWeight.getY(k)>0) affected.add(joints[skinIndex.getY(k)].name);
           if (skinWeight.getZ(k)>0) affected.add(joints[skinIndex.getZ(k)].name);
         }
-        assert.deepEqual(affected,new Set(['hip-1','hip1']));
+        const knees=paintModel(visual).robe ? [] : ['knee-1','knee1'];
+        assert.deepEqual(affected,new Set(['hip-1','hip1','elbow-1','elbow1',...knees]));
       }
     } finally {
       full.dispose();
@@ -221,6 +223,64 @@ test('la ropa base cabe en el presupuesto de ambas vistas y conserva sus anclaje
         assert.ok(g.index.array.every(v=>v<position.count),label);
         g.dispose();
       }
+    }
+  }
+});
+
+test('las placas y las bandas siguen las articulaciones en las nueve especies',()=>{
+  for (const [i,race] of SPECIES_ART_INDICES.entries()) {
+    const paint={...starterPaint('fighter'),hair:i%2 ? 'waves' : 'locs',chest:'jerkin',
+      physique:['athletic','slim','broad'][i%3],pose:['guard','advance','rest'][i%3],carry:'hand'};
+    for (const armorStyle of ['fullSuit','splinted']) for (const small of [true,false]) {
+      const visual={race,style:'fighter',armor:'Heavy',armorStyle,primary:'sword',paint};
+      const g=sculpt(visual,small), rig=rigFigure(g);
+      try {
+        const {position,normal,skinWeight,skinIndex}=g.attributes;
+        const joints=g.userData.joints;
+        const pairs=new Set();
+        for (let k=0;k<position.count;k++) {
+          const weight=skinWeight.getY(k);
+          if (weight>0 && weight<1) {
+            pairs.add(joints[skinIndex.getX(k)].name+'/'+joints[skinIndex.getY(k)].name);
+          }
+        }
+        for (const s of [-1,1]) {
+          assert.ok(pairs.has('arm'+s+'/elbow'+s),race);
+          assert.ok(pairs.has('hand'+s+'/elbow'+s),race);
+          assert.ok(pairs.has('hip'+s+'/knee'+s),race);
+        }
+        poseFigure(rig,visual,{walk:.7,stride:1.9,attack:.37});
+        rig.root.updateMatrixWorld(true);
+        rig.skeleton.update();
+        assert.ok(rig.skeleton.boneMatrices.every(Number.isFinite));
+        assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite));
+        assert.ok(g.index.count/3 <= (small ? 5000 : 30000),race+' '+armorStyle);
+        assert.equal(g.groups.length,0);
+      } finally {
+        rig.skeleton.dispose();
+        g.dispose();
+      }
+    }
+  }
+});
+
+test('la cola arranca dentro de la cintura con y sin capa',()=>{
+  for (const race of ['tiefling','dragonborn']) for (const physique of ['slim','broad']) {
+    for (const cloak of ['none','long']) for (const small of [true,false]) {
+      const visual={race,style:'fighter',paint:{...starterPaint('fighter'),physique,cloak}};
+      const g=sculpt(visual,small);
+      const {w,h}=paintModel(visual);
+      const tail=g.userData.joints.findIndex(j=>j.name==='tail');
+      const [x,y,z]=g.userData.joints[tail].pivot;
+      assert.ok(Math.abs(x)<.1*w && y>1.3*h && y<1.46*h && z>-.255*w && z<0);
+      const {position,skinIndex}=g.attributes;
+      let inside=false;
+      for (let k=0;k<position.count;k++) {
+        if (skinIndex.getX(k)!==tail) continue;
+        if (position.getY(k)>1.35*h && position.getZ(k)>-.24*w) inside=true;
+      }
+      assert.ok(inside,race+' '+physique);
+      g.dispose();
     }
   }
 });

@@ -38,6 +38,10 @@ export const paintFunctions = `
     vec2 p=point.xy;
     p.y-=portraitFrame.z;
     vec2 side=vec2(abs(p.x),p.y);
+    // Veladuras sobre los pómulos y las cuencas, en coordenadas del cráneo.
+    float blush=disc((side-vec2(.158,-.085))*vec2(.65,1.0),.053,.052);
+    float socket=disc((side-vec2(.123,.025))*vec2(.58,1.0),.045,.044);
+    base*=mix(vec3(1.),vec3(1.09,.83,.8),blush)*(1.-.26*socket);
     float band=0.0;
     if (markings.x==1.0) {
       band=stroke(p,vec2(-.21,.246),vec2(.218,-.244),.047,aa);

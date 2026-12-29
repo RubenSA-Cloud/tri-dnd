@@ -1,5 +1,7 @@
+import { breastplate, pauldron, tassets } from './heavyArmor.js';
 import { starterShirts } from '../../../../shared/miniatureLooks.mjs';
-import { torso, upperArm, lowerArm } from './starterClothing.js';
+import { armPose, sculptArm, sculptHand, sculptTail } from './anatomy.js';
+import { torso } from './starterClothing.js';
 import { mantleDetail, chestMotif, classMemento } from './insignia.js';
 import { cloth, hide, mail, steel as metal, shade } from './finishes.js';
 import { beltExtras, necklace, backpack } from './adornments.js';
@@ -57,7 +59,7 @@ function drapery({ loft,small,joint },m) {
       const fray = cloak.cut==='torn' ? .26*Math.abs(Math.sin(u*15+.3))+.12*u : 0;
       p[1]+=h*fall*(.157*u*u+.035*wave+fray);
     };
-    const n = small ? 12 : 80;
+    const n = small ? 10 : 52;
     cloth([[hem,.834,.053,-.549],[hem+.2,.771,.055,-.538],[1.41,.551,.071,-.435],
       [2.12,.495,.101,-.313],[2.358,.392,.084,-.23]],shade(cloak.color,.8),n,cape);
     if (cloak.cut!=='torn') {
@@ -80,7 +82,7 @@ function drapery({ loft,small,joint },m) {
   };
   const spread = robe ? .632 : cut==='tails' || cut==='petals' ? .552 : .448;
   const depth = robe ? .515 : spread*.79;
-  const steps = small ? (cut==='petals' ? 20 : 12) : 60;
+  const steps = small ? (cut==='petals' ? 20 : 12) : 48;
   cloth([[bottom,spread,depth],[bottom+.105,spread-.012,depth-.009],[1.29,.403,.322],
     [1.525,.311,.252]],cut==='strips' ? dark : dye,steps,pleats);
   if (cut==='strips') {
@@ -129,12 +131,15 @@ function drapery({ loft,small,joint },m) {
   }
 }
 
-function legs({ joint, loft, rod, orb, small },m) {
+function legs({ joint, loft, rod, orb, small, blend },m) {
   const { h,w,pose,robe,armor } = m;
+  const plated=m.armorStyle==='fullSuit' || m.armorStyle==='splinted';
   const trim = metal(paints[m.trim]), plate = armor && armor!=='Light';
   const stride = robe ? .081 : pose==='advance' ? .277 : pose==='rest' ? .052 : .153;
   for (const s of sides) {
-    const ankle = [s*.295*w,.154*h,s*stride], knee = [s*.26*w,.766*h,s*stride*.74+.068];
+    const relaxed=pose==='rest' || pose==='guard';
+    const ankle = [s*(relaxed ? .297+s*.029 : .295)*w,.154*h,s*stride];
+    const knee = [s*(relaxed ? .248+s*.021 : .26)*w,.766*h,s*stride*.74+.068+(s>0 ? .045 : 0)];
     const hip = [s*.182*w,1.48*h,0];
     joint('hip'+s,'base',hip);
     if (!robe) {
@@ -143,11 +148,13 @@ function legs({ joint, loft, rod, orb, small },m) {
       const thigh = m.outfit.skirt.cut==='short'
         ? [[1.054,.165,.49],[1.183,.134,.84],[1.369,.086,1]]
         : [[1.201,.196,.62],[1.448,.183,1]];
-      loft([[.69,.105,0],[.815,.14,.08],[.955,.162,.26],...thigh]
+      joint('knee'+s,'hip'+s,knee);
+      joint('hip'+s);
+      blend('knee'+s,(x,y)=>(.91-y/h)/.28,()=>loft([[.69,.105,0],[.815,.14,.08],[.955,.162,.26],...thigh]
         .map(([y,r,t])=>{
           const [x,,z]=mix(knee,hip,t);
           return [y*h,r*w,r*1.04*w,x,z];
-        }),dark,small ? 6 : 16);
+        }),dark,small ? 6 : 16));
     }
     joint('knee'+s,'hip'+s,knee);
     const shin = (rows,color) => loft(rows.map(([t,r])=>{
@@ -158,8 +165,14 @@ function legs({ joint, loft, rod, orb, small },m) {
     shin([[-.05,.108],[.195,.106],[.535,.158],[.74,.147],[1.016,.126]],color);
     if (!robe) {
       const [x,y,z] = knee;
-      orb(knee,[.148*w,.146*h,.139*w],dark,undefined,8);
-      if (cut==='ridge') {
+      blend('hip'+s,(x,y)=>(y/h-.63)/.28,()=>orb(knee,[.142*w,.143*h,.14*w],dark,undefined,10));
+      if (cut==='ridge' || (plated && cut==='fitted')) {
+        if (plated && !small) {
+          const shell=metal(color.tint);
+          shin([[.111,.128],[.309,.149],[.61,.173],[.749,.166]],shell);
+          shin([[.203,.142],[.243,.146]],trim);
+          shin([[.552,.173],[.596,.179]],shade(shell,.48));
+        }
         shin([[.68,.161],[.81,.177],[.843,.163]],shade(color,.62));
         shin([[.779,.176],[.824,.178]],trim);
         loft([[y-.18*h,.048*w,.04*w,x,z+.126*w],[y-.024*h,.151*w,.093*w,x,z+.107*w],
@@ -197,6 +210,7 @@ function doublet(tools,m) {
   const { chest,collar,belt } = outfit;
   const plate = armor==='Medium' || armor==='Heavy', trim = metal(paints[m.trim]);
   const skin = paints[m.skin];
+  const gorget=m.armorStyle==='fullSuit' && chest.cut==='fluted';
   const fabric = chest.color;
   const body = (rows,color) => loft(rows.map(([y,x,z,d=0])=>[y*h,x*w,z*w,0,d*w]),color,small ? 6 : 20);
   const point = (x,y,z) => [x*w,y*h,z*w];
@@ -242,7 +256,13 @@ function doublet(tools,m) {
       const u=Math.sin(a), v=Math.cos(a);
       rod(point(.36*u,1.58,.30*v),point(.46*u,2.18,.34*v),.026,.028,i%2 ? fabric : shade(fabric,.82),5);
     }
-    body([[1.86,.44,.325],[1.91,.445,.329]],trim);
+    for (const [y,r,d] of [[1.612,.406,.337],[1.876,.456,.366],[2.127,.496,.377]]) {
+      body([[y,r,d],[y+.044,r+.006,d+.004]],trim);
+      if (!small) for (let i=-2;i<=2;i++) {
+        const a=i/3;
+        stud(r*Math.sin(a),y+.021,d*Math.cos(a),.019,dark);
+      }
+    }
   } else if (plate) {
     for (let i=0;i<3;i++) {
       const y=1.573+.103*i, r=.346+.023*i;
@@ -251,11 +271,14 @@ function doublet(tools,m) {
     }
     if (armor==='Heavy') {
       body([[1.846,.379,.297],[2.015,.459,.351,.012],[2.182,.497,.315],[2.286,.423,.244]],fabric);
-      if (m.armorStyle==='fullSuit') {
+      if (m.armorStyle==='fullSuit' && !gorget) {
         body([[2.176,.502,.329],[2.27,.464,.281],[2.35,.351,.268]],edge);
         body([[2.311,.439,.28],[2.379,.315,.244],[2.452,.275,.232]],fabric);
       }
-      for (const s of sides) {
+      if (gorget) {
+        breastplate(tools,m);
+        if (outfit.skirt.cut==='short') tassets(tools,m);
+      } else for (const s of sides) {
         const chevron = (offset,r,c) => {
           const a=point(0,1.884+offset,.337+offset*.44);
           const b=point(s*.18,1.978+offset,.339);
@@ -310,7 +333,7 @@ function doublet(tools,m) {
 
   // Los cortes se superponen a la pieza equipada, también si cambia de categoría.
   const cut = chest.cut;
-  if (cut==='plain' && !baseLayer) {
+  if (cut==='plain' && !baseLayer && !plate) {
     // Capa ligera de camisa básica sobre el torso (distinta de «Sin camisa»).
     body([[1.505,.349,.277],[1.72,.34,.252],[1.96,.418,.294],[2.14,.482,.332,.014],[2.245,.468,.274]],shade(fabric,.94));
     if (!small) body([[2.23,.452,.272],[2.285,.405,.246]],trim);
@@ -351,12 +374,12 @@ function doublet(tools,m) {
         const r=(small ? .185 : .086)*(1-.32*Math.abs(x));
         loft([[(y-height)*h,.012*w,.018*w,x*w,(z+.043)*w],
           [y*h,r*w,.054*w,x*w,z*w],[(y+height*.56)*h,r*.86*w,.041*w,x*w,(z-.018)*w]],
-        shade(fabric,.78+.19*(j%2)+.18*Math.cos(3*i)),small ? 4 : 7);
+        shade(fabric,.78+.19*(j%2)+.18*Math.cos(3*i)),small ? 4 : 6);
         if (!small) stud(x,y-.012,z+.046,.016,trim);
       }
     }
   } else if (cut==='fluted') {
-    const count=small ? 1 : 3;
+    const count=small || m.armorStyle==='fullSuit' ? 1 : 3;
     for (let i=-count;i<=count;i++) {
       const t=i/count, arc=t*t;
       const color=i===0 || Math.abs(i)===count ? trim : shade(fabric,1.58);
@@ -422,8 +445,22 @@ function doublet(tools,m) {
     }
   }
 
-  if (!baseLayer || collar.cut!=='simple') body([[2.203,.45,.297],[2.295,.448,.305],[2.368,.297,.229],[2.416,.226,.199]],
-    shade(collar.color,.75));
+  if (collar.cut==='simple' && armor && !gorget) {
+    // El forro se hunde en V sobre el esternón. La vuelta remata el
+    // encuentro entre tela y metal sin ocultar el cuello ni la bandolera.
+    const facing=(rows,color,open=false)=>loft(rows.map(([y,r,d])=>[y*h,r*w,d*w]),
+      color,small ? 8 : 24,(p,u,v,i)=>{
+        const drop=Math.max(0,v)**5;
+        p[1]-=h*(.119*drop+.026*v)*(1-.23*i);
+      },open);
+    facing([[2.274,.467,.355],[2.358,.39,.286],[2.406,.24,.221],[2.42,.19,.176]],shade(collar.color,.74));
+    facing([[2.267,.478,.363],[2.29,.474,.355]],plate ? trim : leather,true);
+    if (!small) facing([[2.357,.397,.291],[2.379,.356,.274]],shade(collar.color,1.22),true);
+  } else if (gorget && collar.cut==='chain') {
+    body([[2.359,.24,.201],[2.421,.188,.169]],shade(collar.color,.75));
+  } else if (collar.cut!=='simple' || (!baseLayer && !gorget)) {
+    body([[2.203,.45,.297],[2.295,.448,.305],[2.368,.297,.229],[2.416,.226,.199]],shade(collar.color,.75));
+  }
   if (collar.cut==='scarf') {
     for (let i=0;i<3;i++) {
       const y=2.222+i*.068;
@@ -465,42 +502,21 @@ function doublet(tools,m) {
 
 function arms(tools,m,accessory) {
   const { rod, orb, loft, joint, small } = tools;
-  const { w,h,pose,style,armor,dye } = m;
+  const { w,h,armor } = m;
   const trim = metal(paints[m.trim]), skin = paints[m.skin];
-  const {baseLayer} = m;
-  const plate = armor && armor!=='Light', bare = !armor && ['barbarian','monk'].includes(style);
+  const plate = armor && armor!=='Light';
   for (const s of sides) {
     const equipped = s<0 ? m.primary : m.secondary;
     const item = isStowed(m,equipped) ? null : equipped;
-    const raised = pose==='advance' && s<0;
-    const low = pose==='rest' || (!item && !raised && style!=='monk');
-    const shoulder = [.457*s*w,2.211*h,0];
-    const elbow = [.602*s*w,1.739*h,raised ? .159 : -.021];
-    const hand = [(low ? .592 : .666)*s*w,(low ? 1.283 : raised ? 1.942 : 1.574)*h,low ? .211 : raised ? .632 : .471];
-    joint('arm'+s,'torso',shoulder);
-    let sleeve;
-    if (baseLayer) {
-      sleeve = upperArm(tools,m,s,shoulder,elbow,skin);
-      orb(elbow,[.116*w,.115*h,.116*w],sleeve,undefined,12);
-    } else {
-      sleeve = bare ? skin : ['mesh','mailShirt','ringed'].includes(m.armorStyle) ? m.outfit.chest.color : shade(dye,.79);
-      rod(shoulder,elbow,.151*w,.124*w,sleeve);
-      orb(mix(shoulder,elbow,.56),[.158*w,.208*h,.168*w],sleeve,[0,0,s*.276],9);
-      if (!small && !bare) {
-        const a=mix(shoulder,elbow,.692), b=mix(shoulder,elbow,.819);
-        rod(a,b,.161*w,.154*w,shade(dye,.5));
-        rod(b,mix(b,elbow,.19),.158*w,.156*w,trim);
-      }
-      orb(elbow,[.128*w,.134*h,.135*w],bare ? skin : dark,undefined,8);
-    }
-
+    const pose=armPose(m,s,item);
+    const {elbow,hand}=pose;
+    const sleeve=sculptArm(tools,m,s,pose);
+    joint('arm'+s);
     const { shoulders,cuffs }=m.outfit;
     const cap=shoulders.color, cut=shoulders.cut;
     const mantle = (rows,color) => loft(rows.map(([y,r,d])=>[y*h,r*w,d*w,s*.491*w,.009]),color,
       small ? 6 : 16,(p,u,v,j)=>{p[1]-=(j<2 ? .061 : .019)*s*u*h;});
-    if (cut==='none') {
-      if (!baseLayer) mantle([[2.047,.149,.158],[2.196,.173,.172],[2.302,.122,.119],[2.33,.072,.077]],sleeve);
-    } else if (cut==='puff') {
+    if (cut==='puff') {
       loft([[1.992,.141],[2.074,.243],[2.211,.251],[2.309,.221],[2.373,.101]]
         .map(([y,r])=>[y*h,r*w,r*w,s*.522*w,.007]),cap,small ? 10 : 32,(p,u,v,j,a)=>{
           const fold=.038*w*Math.cos(8*a);
@@ -514,13 +530,15 @@ function arms(tools,m,accessory) {
           .map(([y,r])=>[s*(.522+r*Math.cos(a))*w,y*h,.009+r*w*Math.sin(a)]);
         for (let k=1;k<path.length;k++) rod(path[k-1],path[k],.011,.012,trim,4);
       }
+    } else if (cut==='layered' && ['splinted','fullSuit'].includes(m.armorStyle)) {
+      pauldron(tools,m,s);
     } else if (cut==='layered') {
       for (let i=0;i<3;i++) {
-        const y=1.945+i*.114, r=(m.armorStyle==='fullSuit' ? .245 : .212)+i*.023;
+        const y=1.945+i*.114, r=.212+i*.023;
         mantle([[y,r,r+.012],[y+.088,r-.013,r],[y+.164,r-.108,r-.08]],shade(cap,.69+.16*i));
         if (!small || i===2) mantle([[y-.007,r+.004,r+.021],[y+.027,r+.006,r+.019]],trim);
       }
-    } else {
+    } else if (cut!=='none') {
       const fur=cut==='fur', leaf=cut==='leaf';
       mantle([[2.082,.219,.244],[2.158,.236,.261],[2.27,.207,.222],[2.335,.139,.149],[2.362,.063,.071]],fur ? shade(cap,.42) : cap);
       if (m.armorStyle==='halfSuit') mantle([[1.979,.204,.215],[2.067,.214,.232],[2.148,.201,.217]],leather);
@@ -543,7 +561,7 @@ function arms(tools,m,accessory) {
             loft([[yy-(i%2 ? length : length+.062)*h,.005,.004,x+dx,z+.062],
               [yy-.021*h,r*w,r*w,x+dx,z+.012],[yy+.081*h,r*w,r*w,x,z-.049],
               [yy+.171*h,.018*w,.027*w,x-.034*s*w,z-.09]],
-            shade(cap,(leaf ? 1.08 : .54)+.33*k+.23*Math.cos(i*3)),small ? 4 : 7);
+            shade(cap,(leaf ? 1.08 : .54)+.33*k+.23*Math.cos(i*3)),small ? 4 : 6);
             if (!small && leaf) rod([x,yy+.063*h,z+.03],[x+dx,yy-.24*h,z+.074],.012,.003,trim,4);
           }
         }
@@ -557,20 +575,18 @@ function arms(tools,m,accessory) {
 
     joint('elbow'+s,'arm'+s,elbow);
     const forearm = (a,b,r,t,color) => rod(mix(elbow,hand,a),mix(elbow,hand,b),r*w,t*w,color,small ? 5 : 12);
-    if (baseLayer && cuffs.cut==='none') {
-      lowerArm(tools,w,elbow,hand,sleeve);
-    } else {
-      forearm(0,.41,.122,.143,sleeve);
-      forearm(.884,1,.095,.081,skin);
+    if (cuffs.cut!=='none') forearm(.884,1,.095,.081,plate ? dark : skin);
+    if (armor==='Heavy' && cuffs.cut==='guards') {
+      forearm(-.116,.143,.126,.177,shade(cuffs.color,.65));
+      forearm(.112,.177,.181,.177,trim);
+      forearm(.148,.381,.155,.14,cuffs.color);
     }
-    if (cuffs.cut==='none') {
-      if (!baseLayer) forearm(.35,.92,.14,.093,sleeve);
-    } else if (cuffs.cut==='bell') {
+    if (cuffs.cut==='bell') {
       forearm(.281,.771,.149,.233,cuffs.color);
       forearm(.743,.812,.233,.247,trim);
       forearm(.773,.923,.111,.091,sleeve);
       if (!small) forearm(.595,.625,.213,.217,trim);
-    } else {
+    } else if (cuffs.cut!=='none') {
       forearm(.365,.92,.151,.093,cuffs.color);
       if (cuffs.cut==='wraps') {
         for (let i=0;i<5;i+=small ? 2 : 1) forearm(.334+i*.109,.439+i*.109,.16-.011*i,.155-.011*i,shade(cuffs.color,i%2 ? .69 : 1.09));
@@ -582,14 +598,7 @@ function arms(tools,m,accessory) {
         if (!small) for (const k of [.48,.6]) forearm(k,k+.047,.206-.124*k,.202-.124*k,plate ? edge : dark);
       }
     }
-    joint('hand'+s,'elbow'+s,hand);
-    const palm = plate ? dark : skin;
-    orb(hand,[.112*w,.119*h,.098*w],palm,undefined,9);
-    orb([hand[0]-.067*s*w,hand[1]+.052*h,hand[2]+.062*w],[.057*w,.066*h,.067*w],palm,[0,0,-s*.44],8);
-    if (!small) for (let i=0;i<4;i++) {
-      orb([hand[0]+s*(.026+i*.004)*w,hand[1]+(.068-i*.048)*h,hand[2]+.069*w],
-        [(.075-i*.007)*w,.031*h,.052*w],plate ? steel : skin,[0,s*.25,0],8);
-    }
+    sculptHand(tools,m,s,pose);
     accessory(tools,item,hand,m,s);
   }
 }
@@ -615,14 +624,17 @@ function silhouette({hips,waist,chest},h) {
 
 export function sculptOutfit(tools,model,accessory) {
   const m = dress(model);
-  const { joint,rod } = tools;
+  const { joint } = tools;
   const { h,headSize,headY,race } = m;
   const skin=paints[m.skin];
   const build = builds[m.physique];
   legs(tools,build ? { ...m, w:m.w*build.legs } : m);
   joint('torso','base',[0,1.48*h,0]);
-  rod([0,2.26*h,0],[0,headY,0],.168*headSize,.138*headSize,skin);
-  tools.tailor(build && silhouette(build,h),()=>{
+  tools.loft([[2.284*h,.248*m.w,.19*m.w],[2.37*h,.192*headSize,.161*headSize],
+    [2.431*h,.146*headSize,.139*headSize],[headY-.138*headSize,.144*headSize,.137*headSize,0,.019],
+    [headY,.157*headSize,.139*headSize,0,.021]],skin,tools.small ? 7 : 20);
+  const profile=build && silhouette(build,h);
+  tools.tailor(profile,()=>{
     tools.drape(h,m.w,()=>drapery(tools,m));
     doublet(tools,m);
     necklace(tools,m);
@@ -633,12 +645,8 @@ export function sculptOutfit(tools,model,accessory) {
   mantleDetail(tools,m);
   backpack(tools,m);
   if (m.memento==='lute') classMemento(tools,m);
-  carriedGear(tools,m);
+  // El mismo perfil que ensancha el jubón determina la profundidad de las correas.
+  carriedGear(tools,m,y=>m.w*(profile ? 1+(profile(y*h)-1)*.65 : 1));
   arms(tools,build ? { ...m, w:m.w*build.arms } : m,accessory);
-  if (race==='tiefling' || race==='dragonborn') {
-    joint('tail','base',[0,1.44*h,-.35]);
-    const tail = [[0,1.44*h,-.35],[-.167,.86*h,-.684],[-.5,.46*h,-.838],[-.934,.29*h,-.534],[-1.03,.47*h,-.218]];
-    const r = race==='dragonborn' ? .19 : .092;
-    for (let i=1;i<tail.length;i++) rod(tail[i-1],tail[i],r*(5-i)/4,r*(4-i)/4,skin);
-  }
+  if (race==='tiefling' || race==='dragonborn') sculptTail(tools,m);
 }

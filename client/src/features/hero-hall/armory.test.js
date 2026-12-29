@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { visibleGear } from '../../../../shared/miniatureGear.mjs';
+import { starterPaint } from './wardrobe.js';
+import { paintModel } from './palette.js';
 import { sculpt } from './sculpt.js';
 
 const actor={ race:'human', style:'fighter' };
@@ -97,6 +99,27 @@ test('cascos, máscaras, carcaj y libro respetan los dos niveles de detalle',()=
     for(const [i,head] of ['helmet','plume','visor','mask','cowl','hood','open'].entries()) {
       geometry({race:i%2 ? 'tiefling' : 'dragonborn',primary:'sword',secondary:'shield',
         armor:'Heavy',armorStyle:'fullSuit',paint:{head,shieldStyle:i%2 ? 'kite':'tower',beard:'long'}},small);
+    }
+  }
+});
+
+test('las armas guardadas y el carcaj quedan junto al jubón sin capa',()=>{
+  for (const race of ['gnome','tiefling','dragonborn']) for (const small of [true,false]) {
+    for (const primary of ['staff','axe','hammer','spear','crossbow','bow']) {
+      const paint={...starterPaint('fighter'),chest:'jerkin',carry:'stowed',physique:'slim'};
+      const visual={race,primary,style:'fighter',paint};
+      const {w,h}=paintModel(visual);
+      const g=geometry(visual,small);
+      const {position,skinIndex}=g.attributes;
+      const torso=g.userData.joints.findIndex(j=>j.name==='torso');
+      let depth=0;
+      for(let k=0;k<position.count;k++) {
+        const y=position.getY(k)/h;
+        if (skinIndex.getX(k)!==torso || y<1.46 || y>2.2) continue;
+        depth=Math.max(depth,-position.getZ(k)/w);
+      }
+      const limit=primary==='bow' ? .61 : primary==='crossbow' ? .68 : .54;
+      assert.ok(depth>.35 && depth<limit,[race,primary,depth].join(' '));
     }
   }
 });

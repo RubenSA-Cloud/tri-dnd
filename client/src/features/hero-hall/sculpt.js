@@ -110,7 +110,53 @@ function workbench(small) {
     geometry.computeVertexNormals();
     add(geometry,null,null,color);
   }
+  // Anillos perpendiculares al recorrido. Se transporta el eje lateral para
+  // que una curva muy cerrada no invierta las caras de dedos o mechones.
+  function sweep(path,color,segments=small ? 4 : 8,steps=small ? 1 : 2) {
+    const rows=[];
+    for (let i=0;i<path.length-1;i++) {
+      const a=path[Math.max(0,i-1)], b=path[i], c=path[i+1], d=path[Math.min(i+2,path.length-1)];
+      for (let j=0;j<steps;j++) {
+        const t=j/steps;
+        rows.push(b.map((v,k)=> k>=3 ? v+(c[k]-v)*t :
+          v+.5*t*((c[k]-a[k])+t*(2*a[k]-5*v+4*c[k]-d[k]+t*(3*(v-c[k])+d[k]-a[k])))));
+      }
+    }
+    rows.push(path.at(-1));
+    const tangent=new Vector3(), last=new Vector3(), side=new Vector3(), depth=new Vector3();
+    const q=new Quaternion();
+    loft(rows,color,segments,(p,u,v,i,angle)=>{
+      const [x,y,z,rx,rz=rx]=rows[i];
+      if (angle===0) {
+        const a=rows[Math.max(0,i-1)], b=rows[Math.min(rows.length-1,i+1)];
+        tangent.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+        if (!i) side.set(0,Math.abs(tangent.z)>.94 ? 1 : 0,Math.abs(tangent.z)>.94 ? 0 : 1).cross(tangent).normalize();
+        else side.applyQuaternion(q.setFromUnitVectors(last,tangent));
+        depth.crossVectors(side,tangent);
+        last.copy(tangent);
+      }
+      p[0]=x+side.x*rx*u+depth.x*rz*v;
+      p[1]=y+side.y*rx*u+depth.y*rz*v;
+      p[2]=z+side.z*rx*u+depth.z*rz*v;
+    });
+  }
+  // Solo la anatomía y la tela flexible comparten pesos entre dos huesos.
+  function blend(other,weight,make) {
+    const first=pos.length/3;
+    make();
+    const index=joints.findIndex(j=>j.name===other);
+    if (index<0) throw new Error('Articulación desconocida: '+other);
+    for(let i=first;i<pos.length/3;i++) {
+      const t=Math.max(0,Math.min(1,weight(pos[3*i],pos[3*i+1],pos[3*i+2])));
+      const mix=t*t*(3-2*t);
+      skinIndices[4*i+1]=index;
+      weights[4*i+1]=mix;
+      weights[4*i]=1-mix;
+    }
+  }
   function orb(p, size, color, rot, segments = small ? 5 : 12) {
+    // Reservar la teselación fina para las siluetas y simplificar los remaches.
+    if (Math.max(...size)<.037) segments=Math.min(segments,6);
     add(new SphereGeometry(1,small ? 4 : segments,small ? 3 : Math.max(3,Math.floor(segments*.67))),p,size,color,rot);
   }
   function block(p,size,color,rot) { add(new BoxGeometry(),p,size,color,rot); }
@@ -118,14 +164,15 @@ function workbench(small) {
     const start = new Vector3(...a), end = new Vector3(...b);
     const delta = end.clone().sub(start);
     const q = new Quaternion().setFromUnitVectors(up,delta.clone().normalize());
-    if (small && n<=6) n=Math.max(r,s)<.086 ? 3 : 4;
+    if (small) n=Math.max(r,s)<.086 ? 3 : 4;
+    else if (Math.max(r,s)<.027) n=Math.min(n,5);
     add(new CylinderGeometry(s,r,delta.length(),n),start.lerp(end,.5).toArray(),[1,1,1],color,q);
   }
   function band(y, r, s, height, depth, color) {
     add(new CylinderGeometry(s,r,height,small ? 10 : 36),[0,y,0],[1,1,depth],color);
   }
   function ring(p,r,t,color,rot,segments=24) {
-    add(new TorusGeometry(r,t,small ? 3 : 5,small ? 10 : segments),p,[1,1,1],color,rot);
+    add(new TorusGeometry(r,t,small ? 3 : 5,small ? 7 : segments),p,[1,1,1],color,rot);
   }
   function facet(a,b,c,color) {
     const geometry = new BufferGeometry();
@@ -167,10 +214,11 @@ function workbench(small) {
     }
   }
   // Orientación de las piezas rígidas que descansan en la espalda.
-  function sling([x,y,z],angle,scale,make) {
+  function sling([x,y,z],angle,scale,{tilt,flat},make) {
     const start=pos.length;
     make();
-    const turn=new Quaternion().setFromEuler(new Euler(.214,0,-angle));
+    const turn=new Quaternion().setFromEuler(new Euler(tilt,0,-angle));
+    if (flat) turn.multiply(new Quaternion().setFromEuler(new Euler(-Math.PI/2,0,0)));
     for (let i=start;i<pos.length;i+=3) {
       point.set(pos[i]-x,pos[i+1]-y,pos[i+2]-z).applyQuaternion(turn).multiplyScalar(scale);
       pos[i]=x+point.x;
@@ -192,7 +240,7 @@ function workbench(small) {
     g.computeBoundingSphere();
     return g;
   }
-  return { sling, tailor, drape, loft, joint, facet, orb, block, rod, ring, band, finish, rand, small };
+  return { sling, tailor, drape, loft, sweep, blend, joint, facet, orb, block, rod, ring, band, finish, rand, small };
 }
 
 export function sculptBase(visual) {

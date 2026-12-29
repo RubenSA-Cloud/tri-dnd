@@ -49,8 +49,11 @@ export function sculptHead(tools, m, y) {
   const p = (x,h,z) => [x*scale,y+h*scale,z*scale+.019];
   const ball = (x,h,z,rx,ry,rz,c,rot,n=8) => tools.orb(p(x,h,z), [rx*scale,ry*scale,rz*scale],c,rot,n);
   const line = (a,b,r,t,c,n=6) => tools.rod(p(...a),p(...b),scale*r,scale*t,c,n);
-  const form = (rows,color,n=small ? 6 : 14,shape) => tools.loft(rows.map(([h,rx,rz,x=0,z=0]) =>
-    [y+h*scale,rx*scale,rz*scale,x*scale,z*scale+.019]),color,n,shape);
+  const form = (rows,color,n=small ? 6 : 14,shape,open) => tools.loft(rows.map(([h,rx,rz,x=0,z=0]) =>
+    [y+h*scale,rx*scale,rz*scale,x*scale,z*scale+.019]),color,n,shape,open);
+
+  const curve = (rows,color,n=7,steps=2) => tools.sweep(rows.map(([x,h,z,r,d=r])=>
+    [...p(x,h,z),r*scale,d*scale]),color,small ? 4 : n,small ? 1 : steps);
 
   const automatic = m.head==='auto' && m.armor==='Heavy' && !dragon;
   const visor = m.head==='visor' || (automatic && m.armorStyle==='fullSuit');
@@ -62,23 +65,28 @@ export function sculptHead(tools, m, y) {
   const chin = orc ? .217 : fine ? .163 : .18;
   const [chinY,tipWidth,jawWidth,cheeks,boneWidth] = faces[m.face] ?? [-.334,.06,jaw,.246,.271];
 
-  const bottom=chinY+(youth ? .022 : elder ? -.019 : 0);
+  const bottom=chinY*.95+(youth ? .022 : elder ? -.019 : 0);
   const mandible=jawWidth*(youth ? .91 : elder ? 1.046 : 1);
   const cheekWidth=cheeks*(youth ? 1.055 : elder ? .902 : 1);
   const paintable=faceSkin(skin);
   const corner=s=>smile ? .044 : smirk ? (s>0 ? .049 : -.004) : worried ? -.032 : stern ? -.016 : .009;
 
-  form([
-    [bottom,tipWidth,.062,0,chin-.012],[bottom+.039,mandible*.71,.119,0,.136],
-    [-.213,mandible,.206,0,.072],[-.101,cheekWidth,.263,0,.024],
-    [-.04,boneWidth,.288,0,.007],[.012,.269,.282],[.077,.278,.303],
+  const headRows=[
+    [bottom,tipWidth,.064,0,chin-.022],[bottom+.021,mandible*.58,.114,0,.128],
+    [bottom+.049,mandible*.79,.158,0,.102],
+    [-.209,mandible,.208,0,.071],[-.146,(mandible+cheekWidth)*.5,.246,0,.04],[-.101,cheekWidth,.263,0,.024],
+    [-.046,boneWidth,.284,0,.008],[-.008,.271,.278],[.031,.269,.283],[.077,.278,.301],
     [.186,.28,.291],[.285,.228,.226],[.337,.148,.152],[.36,.065,.067],
-  ],paintable,small ? 9 : 32,(point,u,v,j) => {
-    // Plano de los pómulos y cuencas bajo el arco de las cejas.
-    if (v<=0 || j>6) return;
-    const cheek = Math.sin(Math.PI*Math.abs(u))*v;
-    point[2]+=scale*cheek*[.004,.012,.014,.025,.028,-.007,.014][j];
-    if (j===4) point[1]-=.022*scale*(1-cheek);
+  ];
+  const relief=[0,.006,.014,.018,.019,.023,.024,.002,-.006,.017];
+  const rings=small ? [0,2,3,5,6,7,9,10,11,12,13] : headRows.map((_,i)=>i);
+  form(rings.map(i=>headRows[i]),paintable,small ? 9 : 32,(point,u,v,j) => {
+    const row=rings[j];
+    if (v<=0 || row>=relief.length) return;
+    const cheek=Math.sin(Math.PI*Math.abs(u))*v;
+    point[2]+=scale*cheek*relief[row];
+    if (row===6) point[1]-=.016*scale*(1-cheek);
+    if (row===3 || row===4) point[2]+=.012*scale*v**6;
   });
 
   if (dragon) {
@@ -90,7 +98,7 @@ export function sculptHead(tools, m, y) {
     const muzzle = (x,h,z) => [x*width,h+slope*(z-.2)/.34,.2+(z-.2)*depth];
     form([[-.238,.124,.119,0,.318],[-.206,.151,.185,0,.323],
       [-.17,.145,.2,0,.322],[-.148,.163,.207,0,.335],[-.086,.16,.209,0,.332],
-      [-.04,.123,.179,0,.299],[.067,.056,.075,0,.23]],paintable,8,point=>{
+      [-.04,.123,.179,0,.299],[.067,.056,.075,0,.23]],paintable,small ? 8 : 20,point=>{
         const z=point[2]-.019-.2*scale;
         point[0]*=width;
         point[1]+=slope*z/.34;
@@ -98,7 +106,13 @@ export function sculptHead(tools, m, y) {
       });
     for (const s of sides) {
       ball(...muzzle(.076*s,-.072,.508),.031,.016,.018,ink,[0,s*.45,0]);
-      line(muzzle(.157*s,-.169+corner(s),.343),muzzle(.094*s,-.166,.51),.011,.008,ink);
+      curve([[...muzzle(.157*s,-.169+corner(s),.343),.005],[...muzzle(.138*s,-.166,.45),.009],
+        [...muzzle(.086*s,-.164,.513),.008],[...muzzle(0,-.165,.54),.005]],ink);
+      if (!small) for (let i=0;i<3;i++) {
+        const x=s*(.092+.048*i);
+        form([[.097,.01,.014,x,.282-i*.022],[.145,.044,.027,x,.266-i*.023],
+          [.215-i*.019,.009,.012,x,.243-i*.021]],tone(skin,1.08+i*.12),7);
+      }
       line(muzzle(.137*s,-.141,.435),muzzle(.127*s,-.227,.428),.028,.002,bone);
       for (let i=0;i<3;i++) line([.203*s,.043-i*.082,.116],[s*(.46-i*.048),.17-i*.147,-.151],.083,0,i===0 ? shade : skin,5);
     }
@@ -111,23 +125,27 @@ export function sculptHead(tools, m, y) {
     form([[base,nose*.49,.02,0,.302+wing],[tip-.011,nose,.033,0,.309+wing],
       [tip,nose*.82,.044,0,depth-.044],[tip+.019,nose*.61,.046,0,depth-.046],
       [.024,.035,.038,0,bridge-.038],[.076,.054,.03,0,.268]],paintable,small ? 5 : 14);
+    // El labio sigue las comisuras de la expresión, sobre el plano de la mandíbula.
+    const lipWidth=smile ? .116 : orc ? .108 : .094;
+    const arc=[-1,-.65,-.28,0,.28,.65,1];
+    const mouth=(offset,radius,depth,color,bow=0)=>{
+      const rows=arc.map(t=>{
+        const taper=1-t*t;
+        return [t*lipWidth,-.178+corner(Math.sign(t))*t*t+offset*taper+bow*Math.sin(Math.abs(t)*Math.PI*1.5)*taper,
+          .302-.031*t*t+depth*taper,.001+radius*taper,.003+.009*taper];
+      });
+      curve(rows,color,7,1);
+    };
     if (!small) {
-      ball(0,smile ? -.202 : -.19,.28,.072,.014,.014,lip,undefined,12);
-      if (smile) {
-        ball(0,-.17,.289,.085,.028,.012,ink,undefined,8);
-        ball(0,-.16,.299,.068,.012,.008,bone,undefined,8);
+      mouth(smile ? -.024 : -.01,.012,.001,lip);
+      mouth(smile ? .019 : .008,.009,.001,tone(lip,.77),.006);
+      if(smile) mouth(.005,.012,.004,bone);
+      for (const s of sides) {
+        ball(.68*nose*s,tip-.006,.309+wing,nose*.49,.017,.021,skin,undefined,8);
+        ball(.68*nose*s,tip-.02,.329+wing,.011,.005,.007,tone(skin,.32),undefined,6);
       }
     }
-    for (const s of sides) {
-      const mid=[.061*s,-.175+corner(s)*.31,.29];
-      const end=[(smile ? .116 : .099)*s,-.174+corner(s),.275];
-      if (!small) {
-        ball(.68*nose*s,tip-.006,.309+wing,nose*.49,.018,.021,skin,undefined,8);
-        ball(.68*nose*s,tip-.022,.332+wing,.014,.006,.008,shade,undefined,6);
-        line([0,-.174,.293],mid,.005,.006,ink);
-        line(mid,end,.006,.002,ink);
-      } else line([0,-.174,.294],end,.012,.006,ink);
-    }
+    mouth(smile ? -.01 : 0,small ? .009 : .004,.008,tone(lip,.29));
   }
 
   for (const s of sides) {
@@ -152,24 +170,38 @@ export function sculptHead(tools, m, y) {
     const natural = dragon ? '#ffb22e' : orc || race==='tiefling' ? '#e08b29' : fine ? '#246461' : '#553728';
     const iris = paints[m.eyeColor] ?? natural;
     if (m.patch!==(s===1 ? 'left' : 'right')) {
-      ball(.122*s,eye,.26,.081*width,.037*opening,.021,ink,angle);
       if (small) {
+        ball(.122*s,eye,.26,.081*width,.037*opening,.021,ink,angle);
         ball(.12*s,eye,.277,.042*width,.016*opening,.012,dragon || m.eyeColor!=='natural' ? iris : shade,angle);
       } else {
-        ball(.122*s,eye-.004,.268,.07*width,.027*opening,.02,dragon ? iris : '#eddac0',angle);
-        ball(.122*s,eye,.282,.029,.026*opening,.011,iris,angle,14);
-        ball(.124*s,eye,.29,dragon ? .008 : .014,.018*opening,.007,ink,angle,12);
-        ball(.124*s-.008,eye+.01*opening,.299,.006,.006*opening,.004,'#fff7dd');
-        const lid = [.125*s,eye+.031*opening,.274];
-        line([.049*s,eye+.013*opening-.073*tilt,.284],lid,.004,.009,ink);
-        line(lid,[.202*s,eye+.017*opening+.073*tilt,.213],.009,.003,ink);
+        const eyeArc=(t,offset,r)=> {
+          const x=.119+.071*width*t;
+          const y=eye+tilt*.071*t+opening*offset;
+          const z=.292-.16*x-1.11*x*x+(dragon ? .014 : 0);
+          return [s*x,y,z,r,.004+.011*(1-t*t)];
+        };
+        // La esclerótica se estrecha en ambas comisuras, bajo el párpado.
+        const rim=[-1,-.56,0,.57,1];
+        curve(rim.map(t=>eyeArc(t,-.002,(.002+.025*(1-t*t))*opening)),dragon ? iris : '#e5cdb1',10);
+        const z=dragon ? .271 : .257;
+        ball(.121*s,eye,z+.016,.031,.028*opening,.011,iris,angle,10);
+        ball(.121*s,eye,z+.025,dragon ? .008 : .016,.02*opening,.005,ink,angle,8);
+        ball(.119*s-.007,eye+.01*opening,z+.032,.007,.007*opening,.004,'#fff7dd',undefined,6);
+        for (const upper of [true,false]) {
+          curve(rim.map(t=>{
+            const [x,y,z]=eyeArc(t,(upper ? .03 : -.026)*(1-t*t)+.002*t,0);
+            return [x,y,z+.012,(upper ? .009 : .005)*(1-.74*t*t)];
+          }),upper ? ink : tone(skin,.56),6);
+        }
       }
     }
-    const brow = dragon ? skin : tone(locks,.34);
-    const peak = [.155*s,eye+.087+.037*(opening-1)+(smirk && s>0 ? .048 : smile ? .016 : 0),.269];
-    const lift=stern ? -.044 : worried ? .067 : smile ? .021 : smirk && s>0 ? .031 : 0;
-    line([.048*s,eye+arch+lift,.302],peak,strong || dragon || stern ? .027 : .015,.017,brow);
-    line(peak,[.237*s,eye+(stern ? .098 : worried ? .018 : .063),.177],.017,.002,brow);
+    const brow = dragon ? shade : tone(locks,.32);
+    const lift=stern ? -.044 : worried ? .054 : smile ? .015 : smirk && s>0 ? .032 : 0;
+    const peak=eye+.082+.025*(opening-1)+(smirk && s>0 ? .039 : smile ? .011 : 0);
+    const archDepth=strong || dragon || stern ? .022 : .014;
+    curve([[.046*s,eye+arch+lift,.296,archDepth*.52],[.081*s,eye+arch+lift*.79+.006,.301,archDepth],
+      [.153*s,peak,.268,archDepth*.89],[.205*s,peak-.008,.224,archDepth*.57],
+      [.236*s,eye+(stern ? .086 : worried ? .018 : .051),.17,.002]],brow);
     if (orc) line([.118*s,-.223,.235],[.103*s,-.105,.319],.041,0,bone);
     if (dragon || race === 'tiefling') {
       const horn = dragon ? bone : '#433138';
@@ -184,23 +216,26 @@ export function sculptHead(tools, m, y) {
   }
 
   if (beard !== 'none' && !dragon && !mask && !visor) {
-    const length = beard === 'long' ? .62 : .31;
+    const length = beard === 'long' ? .619 : .236;
     const count = small ? 1 : 3;
     for (let i=-count;i<=count;i++) {
       const t = i/count, end = -.18-length*(1-.41*t*t);
-      form([[end,.014,.014,t*.114,.432-.035*t*t],
-        [end+.088,small ? .084 : .062,.059,t*.152,.397-.065*t*t],
-        [-.245,.084,.085,t*.181,.294-.087*t*t],[-.182+.071*t*t,.056,.058,t*.21,.245-.102*t*t],[-.166+.148*t*t,.029,.038,t*.243,.216-.139*t*t]],
-      tone(locks,i%2 ? 1 : .76),small ? 4 : 8);
+      const long=beard==='long';
+      const tuft=(long ? .43 : .325)-.096*t*t;
+      curve([[t*.238,-.144+.135*t*t,.208-.117*t*t,.031],
+        [t*.206,-.194+.069*t*t,.259-.114*t*t,.068],
+        [t*.181,-.248,.296-.093*t*t,.079],
+        [t*.163,end+.068,tuft-.032,.058],[t*.127,end+.019*Math.cos(4*i),tuft,.008]],
+        tone(locks,.88+.17*Math.sin(i*4)),6,1);
     }
     for (const s of sides) {
-      form([[-.237,.006,.012,.191*s,.306],[-.182,.066,.042,.122*s,.315],
-        [-.139,.083,.055,.077*s,.319],[-.114,.035,.025,.047*s,.287]],locks,small ? 4 : 12);
+      curve([[.008*s,-.133,.312,.014],[.056*s,-.138,.334,.036],
+        [.128*s,-.157,.316,.032],[.174*s,-.198,.309,.021],[.205*s,-.203,.292,.004]],tone(locks,1.05),6);
       if (!small) for (let k=0;k<3;k++) {
         const t=k/3, end=-.18-length*(1-.41*t*t);
-        const mid=[s*(t*.152+.011),end+.088,.453-.065*t*t];
-        line([s*(t*.181+.015),-.244,.377-.087*t*t],mid,.007,.006,tone(locks,1.41),5);
-        line(mid,[s*t*.114,end,.432-.035*t*t],.006,.002,tone(locks,1.41),5);
+        const tuft=(beard==='long' ? .43 : .325)-.096*t*t;
+        curve([[s*t*.181,-.243,.372-.09*t*t,.004],[s*t*.163,end+.068,tuft+.027,.005],
+          [s*t*.127,end,tuft,.001]],tone(locks,1.49),4);
       }
     }
     if (beard === 'long') line([0,-.632,.403],[0,-.7,.415],.15,.123,trim,10);
@@ -209,14 +244,14 @@ export function sculptHead(tools, m, y) {
   if (!helm && !hat && !hood && hair !== 'bald' && !dragon) {
     // Los dos anillos de la raíz siguen la frente hasta la nuca.
     form([[-.04,.253,.269],[-.027,.294,.321],[.191,.305,.33,0,-.012],
-      [.286,.275,.298,0,-.018],[.373,.202,.215,0,-.027],[.42,.082,.084,0,-.054]],
+      [.286,.275,.298,0,-.018],[.373,.202,.215,0,-.027],[.42,.082,.084,0,-.054],[.428,.0001,.0001,0,-.054]],
     locks,small ? 8 : 24,(point,u,v,j)=>{
       if (j>1) return;
       point[1]+=scale*(.208*v+.032*Math.sin(5*Math.abs(u))*Math.max(0,v));
       point[0]*=1-.28*Math.max(0,-v);
       point[2]+=scale*.056*Math.max(0,-v);
-    });
-    styleHair({ hair, locks, trim, small, form, ball, line, crowned:m.crown!=='natural',
+    },true);
+    styleHair({ hair, locks, trim, small, form, ball, line, curve, crowned:m.crown!=='natural',
       earrings:['stud','ring','drop'].includes(m.earrings) });
   }
 
@@ -309,7 +344,7 @@ export function sculptHead(tools, m, y) {
 
 // Se comparte la base del cuero cabelludo. Cada corte tiene un perfil
 // simplificado para el tablero y mechones adicionales en el taller.
-function styleHair({ hair, locks, trim, small, form, ball, line, crowned, earrings }) {
+function styleHair({ hair, locks, trim, small, form, ball, line, curve, crowned, earrings }) {
   if (hair==='waves' || hair==='locs') {
     // Mechones barridos desde la raya hasta la nuca, sin cerrar la frente.
     const twists=hair==='locs';
@@ -325,28 +360,32 @@ function styleHair({ hair, locks, trim, small, form, ball, line, crowned, earrin
         const lock=tone(locks,.81+.21*Math.cos(i*4+s));
         const curl=twists ? .023 : .058;
         const side=earrings && i===0 ? s*.055 : 0;
-        form([[end,r*.36,r*.47,x+side,z+.144*u],
-          [end+.068,r*.94,r,x+side+s*curl*.83,z+.122*u],
-          [end+.119,r,r,x+side+s*curl,z+.105*u],
-          [end+.179,r*1.04,r,x+side+s*curl*.51,z+.088*u],
-          [end+.237,r*1.07,r,x+side-s*curl*.24,z+.074*u],
-          [-.154,r,r,x+side,z+.06*u],[.053,r,r,x*.91,z+.054],
-          [.224,r*1.17,r,x*.83,z*.82+.049],[.345,r,r,x*.58,z*.54+.071],
-          [.415,.036,.059,x*.24,z*.28+.032]],lock,small ? 4 : 9);
+        const flow=[
+          [x+side-s*curl*.36,end,z+.144*u,.006],
+          [x+side+s*curl,end+.105,z+.11*u,r*.86],
+          [x+side-s*curl*.38,end+.232,z+.079*u,r],
+          [x+side,-.118,z+.056*u,r],
+          [x*.91,.073,z+.055,r],
+          [x*.82,.219,z*.82+.049,r*1.17],
+          [x*.58,.346,z*.54+.071,r],
+          [x*.24,.419,z*.28+.032,.029],
+        ];
+        curve(flow,lock,6,i>2 ? 1 : 2);
+        if (!small && u>.54) curve(flow.slice(0,7).map(([x,y,z,w],j)=>
+          [x+s*w*.5,y,z+w*.85,j && j<6 ? .006 : .001]),tone(lock,1.37),4,1);
         if (!small && twists && i%3===0) {
-          const rise=i===0 ? .25 : .105;
-          const cx=x+side+s*curl*(i===0 ? -.24 : .96);
+          const rise=i===0 ? .232 : .105;
+          const cx=x+side+s*curl*(i===0 ? -.38 : 1);
           const cz=z+(i===0 ? .074 : .11)*u;
           line([cx,end+rise-.022,cz],[cx,end+rise+.022,cz],r*1.19,r*1.19,steel(trim),10);
         }
       }
       for (let i=0;i<(small ? 1 : 3);i++) {
         const k=i*.035;
-        form([[.035+k,.017,.024,s*.28,.169+k],
-          [.155+k,.079,.063,s*.212,.242+k],
-          [.243+k,.078,.073,s*.103,.29-k],
-          [.308+k,.064,.067,s*.035,.237-k],
-          [.407+k*.3,.023,.036,s*.012,.065]],tone(locks,1.21-i*.22),small ? 5 : 10);
+        curve([[.29*s,.003+k,.14+k,.008],[.253*s,.117+k,.216+k,.047],
+          [.164*s,.204+k,.287,.067],[.067*s,.284+k,.275-k,.064],
+          [.026*s,.35+k*.47,.209-k,.061],[.011*s,.409,.068,.025]],
+          tone(locks,1.18-i*.16),7);
       }
     }
     return;
@@ -359,8 +398,12 @@ function styleHair({ hair, locks, trim, small, form, ball, line, crowned, earrin
         const a=i*Math.PI*2/count+height*4;
         const x=Math.sin(a)*radius, z=Math.cos(a)*radius;
         const y=height-Math.max(0,-z)*.59+.029*Math.sin(5*a);
-        const r=(small ? .155 : .106)+.012*Math.cos(3*a);
-        ball(x,y,z-.044,r,r*1.04,r,tone(locks,.94+.22*Math.sin(7*a)),undefined,small ? 5 : 8);
+        const r=(small ? .155 : .098)+.021*Math.cos(3*a);
+        const lock=tone(locks,.94+.22*Math.sin(7*a));
+        if (small) ball(x,y,z-.044,r,r*1.04,r,lock);
+        else curve([[x-r*.36,y+.007,z-.083,.058],[x-r*.68,y+r*.48,z-.027,r*.72],
+          [x,y+r*.54,z+.014,r*.76],[x+r*.48,y,z+.044,r*.52],
+          [x+r*.24,y-r*.65,z+.014,r*.38],[x-r*.21,y-r*.72,z+.035,.008]],lock,6);
       }
     }
     return;
@@ -394,7 +437,7 @@ function styleHair({ hair, locks, trim, small, form, ball, line, crowned, earrin
         const color=tone(locks,i%2 ? 1.28 : .84);
         const path=[[x,.189-.006*i*i,.31-.017*i*i],[x,.284-.005*i*i,.281-.017*i*i],
           [x*.92,.368-.008*i*i,.188-.011*i*i],[x*.69,.417-.004*i*i,.051],[x*.47,.427,-.116]];
-        for (let k=1;k<path.length;k++) line(path[k-1],path[k],.012,.013,color,5);
+        curve(path.map(([x,y,z],i)=>[x,y,z,i===0 ? .004 : .016]),color,5,1);
       }
     }
     return;
@@ -403,7 +446,7 @@ function styleHair({ hair, locks, trim, small, form, ball, line, crowned, earrin
     const bob = hair==='bob';
     if (bob) {
       for (const s of sides) {
-        const n = small ? 3 : 7;
+        const n = small ? 2 : 7;
         for (let i=0;i<n;i++) {
           const a=earrings ? i/(n-1)*1.33+.25 : i/(n-1)*2.19-.61;
           const x=s*.293*Math.cos(a), z=-.292*Math.sin(a);
@@ -415,33 +458,32 @@ function styleHair({ hair, locks, trim, small, form, ball, line, crowned, earrin
         }
       }
     }
-    const n=small ? 3 : 9;
+    const n=small ? 3 : 8;
     for (let i=0;i<n;i++) {
       const t=i/(n-1), x=-.303+.445*t;
-      const end=(bob ? -.06 : .004)+.243*t+.033*Math.sin(t*5);
-      const r=small ? .099 : .073;
-      form([[end,.006,.007,x,.126+.154*Math.sin(t*2.35)],
-        [end+.088,r*.84,r*.72,x-.011,.186+.105*Math.sin(t*2.35)],
-        [.232+.056*t,r,r,x+.028,.181+.117*Math.sin(t*2.8)],
-        [.326+.067*t,r,r+.015,x*.86+.069,.14+.066*Math.sin(t*3)],
-        [.384+.063*t,r*.88,.123,x*.68+.07,.056],
-        [.404+.053*t,r*.48,.072,x*.44+.059,-.049]],tone(locks,.98+.17*Math.sin(i*2)),small ? 5 : 9);
+      const end=(bob ? -.06 : .018)+.209*t+.027*Math.sin(t*5);
+      const r=small ? .117 : .071;
+      const z=.18+.127*Math.sin(t*2.7);
+      curve([[x-.026,end,z-.014,.006],[x-.014,end+.06,z+.02,r*.61],
+        [x+.037,.234+.056*t,z+.014,r],[x*.86+.069,.326+.063*t,.161+.066*Math.sin(t*3),r],
+        [x*.68+.07,.384+.063*t,.056,r*.92],[x*.44+.059,.404+.053*t,-.049,r*.49]],
+        tone(locks,.98+.17*Math.sin(i*2)),6);
     }
     return;
   }
-  fringeAndBraids({ hair, locks, trim, small, form, ball, line, crowned });
+  fringeAndBraids({ hair, locks, trim, small, form, line, curve, crowned });
 }
 
-function fringeAndBraids({ hair, locks, trim, small, form, ball, line, crowned }) {
+function fringeAndBraids({ hair, locks, trim, small, form, line, curve, crowned }) {
   const long = hair === 'mane' || hair === 'braid';
-  const count = small ? 1 : 5;
+  const count = small ? 1 : 4;
   for (let i=-count;i<=count;i++) {
     const t=i/count, x=(crowned ? .214 : .241)*t, z=(crowned ? .234 : .252)-.132*t*t;
     const sweep = crowned ? -.026*t : long ? t*.086 : .065;
     form([[.143-.077*t*t+.049*Math.sin(4*t),.005,.009,x+sweep,z+.022],
       [.191-.05*t*t+.021*Math.sin(4*t),.049,.06,x+sweep*.7,z+.019],
       [.263-.062*t*t,.071,.076,x+sweep*.28,z],[.361-.066*t*t,.073,.104,x*.88-.033,z-.084],
-      [.429-.068*t*t,.019,.041,x*.59-.063,z-.22]],tone(locks,1+.17*Math.cos(4*i)),small ? 4 : 8);
+      [.429-.068*t*t,.019,.041,x*.59-.063,z-.22]],tone(locks,1+.17*Math.cos(4*i)),small ? 4 : 7);
   }
   if (hair === 'crest') {
     for (let i=0;i<7;i+=small ? 2 : 1) {
@@ -470,8 +512,20 @@ function fringeAndBraids({ hair, locks, trim, small, form, ball, line, crowned }
         for (let k=1;k<path.length;k++) line(path[k-1],path[k],.007,.004,glint,5);
       }
     } else {
-      for (let i=0;i<8;i+=small ? 2 : 1) ball(s*(.29+(i%2)*.037),-.007-i*.1,.117+i*.044,.069,small ? .141 : .093,.073,
-        i===6 ? trim : locks,[0,0,s*(i%2 ? .51 : -.51)],small ? 5 : 8);
+      // Tres cabos entrelazados, con la trenza simplificada a distancia.
+      const pieces=small ? 1 : 3;
+      for (let i=0;i<pieces;i++) {
+        const count=small ? 5 : 18;
+        const path=Array.from({length:count},(_,j)=>{
+          const t=j/(count-1), phase=t*9*Math.PI+2*i*Math.PI/3;
+          const x=.267+.081*Math.sin(t*2.35);
+          return [s*(x+.035*Math.sin(phase)),.129-.806*t,.142+.293*t+.023*Math.sin(2*phase),
+            small ? .069 : .038-.011*t];
+        });
+        curve(path,tone(locks,1.15-i*.21),5,1);
+      }
+      line([s*.334,-.625,.417],[s*.322,-.687,.443],.069,.058,steel(trim),9);
+      curve([[s*.322,-.68,.443,.045],[s*.313,-.735,.452,.053],[s*.277,-.846,.437,.006]],locks,7);
     }
   }
 }
