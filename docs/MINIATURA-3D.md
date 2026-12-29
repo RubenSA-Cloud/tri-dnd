@@ -297,6 +297,14 @@ El visor comparte su contexto WebGL y sus luces con `catalog.js`. Se dibuja como
 
 [Armaduras a la misma luz](capturas/armaduras-3d.png) · [Versión de tablero](capturas/armaduras-tablero.png) · [Armas y escudos](capturas/armas-y-escudos.png) · [Marcas y expresiones](capturas/personalidad.png) · [Equipo de viaje y poses](capturas/equipo-viaje.png). Para repetir la revisión de las nueve especies, combinar constituciones y poses y girar la cámara de frente, perfil y espalda. [Humano, enano y elfo](capturas/vistas0.png) · [Semielfo, gnomo y mediano](capturas/vistas3.png) · [Semiorco, tiefling y dracónido](capturas/vistas6.png).
 
+#### Escultura y equipo visible · #177
+
+[Antes y después](capturas/figuras-comparativa.jpg) · [Placas en las nueve especies](capturas/figuras-placas.jpg) · [Colas y armas guardadas](capturas/figuras-espalda.jpg). Las imágenes muestran personajes ficticios con el modelado y los materiales del proyecto. La comparativa usa las mismas elecciones, luz y cámara en las revisiones cb51274 y 471d04f.
+
+Para comprobar el ajuste, probar una camisa en **Identidad → Diseñar aspecto**, equipar placas y abrir **Personalizar** en el Salón. Girar la figura para revisar la gola, las hombreras y las protecciones de cadera. Al quitar las placas vuelve a verse la camisa. La gema del peto es ornamental y no indica rareza.
+
+En un tiefling o dracónido con un arma larga, elegir **Armas → Guardadas** y comparar el perfil con capa, sin capa y con mochila. Revisar la unión de la cola bajo el cinturón y el apoyo del arma en la espalda. Con un arco, comprobar también el carcaj. Al pasar a **En mano**, comprobar el agarre y la postura de la mano libre.
+
 #### Prueba de cambios de escena · #93 y #99, 27-dic-2026
 
 Compilación de producción en local, Windows, Chromium 151.0.7922.34 y GeForce RTX 5060 Laptop (D3D11), 1440 × 900. Se usó el escenario de cuatro PJ y diez enemigos de `TRIDND_BENCH=1` en `e2e/primordial.spec.js` con el dragón normal y cámara fija. En la misma pestaña, medir cinco segundos en cada modo con Cámara → Miniaturas 3D, volver al modo 3D y alternar diez veces entre Salón y tablero sin recargar la página. Contar llamadas a `drawElements` y esperar al desmontaje antes de leer `Runtime.getHeapUsage` tras una recolección de basura.
