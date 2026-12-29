@@ -488,6 +488,7 @@ export default function TacticalMap({
   // Tu propio personaje fuera de juego (0 PG): además del hotbar, apaga las
   // acciones sueltas del tablero (buscar trampas, abrir puertas).
   const summary = useRoom((s) => s.combatSummary);
+  const motionEpoch = useRoom((s) => s.motionEpoch);
   useEffect(() => { if (summary) setDrawerOpen(false); }, [summary]);
   useTableAudio({ map, combat, visuals: combatVisuals, spells: spellFx, hero: myCombatant, bosses: presentedBossIds, summary });
   const ownIsDown = isOutOfCombat(myCombatant);
@@ -1356,6 +1357,8 @@ export default function TacticalMap({
           spellFx={boardSpellFx}
           activeTokenId={activeToken?.id ?? null}
           presentedBossIds={presentedBossIds}
+          motionEpoch={motionEpoch}
+          victoryAt={summary?.result==='victoria' ? summary.key : null}
           combatVisuals={combatVisuals}
           combatants={combat.combatants}
         />

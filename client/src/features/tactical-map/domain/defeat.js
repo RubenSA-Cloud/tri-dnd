@@ -32,3 +32,16 @@ export function fallPose(age, boss) {
     : 0.19 * Math.sin(Math.PI * (t - 0.74) / 0.26);
   return { angle: tilt * (boss ? 1.15 : 0.87), progress: smooth(t) };
 }
+
+// La figura se arrodilla antes de ceder el sitio al marcador 2D.
+// Una recuperación a mitad de caída parte de la flexión ya alcanzada.
+export function collapsePose(change,now) {
+  if (!change?.duration) return 0;
+  const t=smooth(Math.max(0,Math.min(1,(now-change.start)/change.duration)));
+  return change.from+(change.to-change.from)*t;
+}
+
+export function figureTransition(previous,falling,now,boss) {
+  const from=previous ? collapsePose(previous,now) : falling ? 0 : 1;
+  return {start:now,from,to:falling ? 1 : 0,duration:falling ? (boss ? 850 : 500) : 615};
+}

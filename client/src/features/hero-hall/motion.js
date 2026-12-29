@@ -1,3 +1,4 @@
+import { heroPreview, poseHero } from './heroMotion.js';
 import { Bone, Skeleton } from 'three';
 
 // El hueso base mantiene la peana inmóvil. Los pivotes de la escultura
@@ -26,7 +27,10 @@ const beasts = ['wolf','spider','dragon'];
 
 // Fases normalizadas por la duración real del paso y de la acción.
 // El golpe se adelanta ligeramente al contacto y se recupera sin saltos.
-export function poseFigure(rig, visual, { stride = 0, walk = 0, attack = 0, kind = 'melee', recoil = 0 }, time=0, disabled) {
+export function poseFigure(rig, visual, action, time, disabled) {
+  if (!visual.creature) return poseHero(rig,visual,action,time);
+  const {stride=0,walk=0,attack=0,kind='melee',recoil=0}=action;
+  time ??= 0;
   const rotate = (name,x,y=0,z=0) => rig.byName.get(name)?.bone.rotation.set(x,y,z);
   const animal = beasts.includes(visual.creature);
   const wave = Math.sin(stride);
@@ -90,6 +94,7 @@ export function poseFigure(rig, visual, { stride = 0, walk = 0, attack = 0, kind
 }
 
 export function previewMotion(t, visual) {
+  if (!visual.creature) return heroPreview(t,visual);
   const walk = t < 1.52 ? Math.min(1,t*6,(1.52-t)*6) : 0;
   return { walk, stride: t*Math.PI*4, attack:(t-1.6)/.98,
     kind: ['bow','crossbow'].includes(visual.primary) ? 'ranged' : visual.primary==='staff' ? 'cast' : 'melee' };

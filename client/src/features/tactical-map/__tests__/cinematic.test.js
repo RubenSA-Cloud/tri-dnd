@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cinematicPose, duelFrame, tremor } from '../domain/cinematic.js';
-import { attackReaction, damageWeight, reactionWeight } from '../domain/tokenMotion.js';
+import { collapsePose, figureTransition } from '../domain/defeat.js';
+import { attackReaction, celebrationPhase, continueWalk, damageWeight, defensePose, reactionWeight, strikePhase, walkPose } from '../domain/tokenMotion.js';
 
 const home = { x: 2, z: 5, zoom: 60 };
 const end = { x: 20, z: 5 };
@@ -44,4 +45,47 @@ test('el roce frena de frente, el crítico retiene la pose y el daño escala con
   assert.equal(reactionWeight(crit, crit.start + 130), reactionWeight(crit, crit.start + 190));
   assert.ok(damageWeight({ value: 14 }) > damageWeight({ value: 14, absorbed: 12 }));
   assert.equal(damageWeight({ value: 9999 }), 1.32);
+});
+
+test('un fallo esquiva sin impacto, un desvío cubre y el daño absorbido no empuja el cuerpo',()=>{
+  const pose={};
+  const react=v=>attackReaction({createdAt:100,...v},home,end,1);
+  defensePose(pose,react({type:'miss'}),null,300);
+  assert.ok(pose.dodge>.9);
+  assert.equal(pose.recoil,0);
+  defensePose(pose,react({type:'miss',deflected:true}),null,300);
+  assert.ok(pose.block>.9);
+  assert.equal(pose.dodge+pose.recoil,0);
+  defensePose(pose,react({type:'hit'}),null,300);
+  assert.ok(pose.recoil>.9);
+  defensePose(pose,react({type:'hit'}),{createdAt:160},300);
+  assert.equal(pose.recoil,0);
+  defensePose(pose,null,null,300);
+  assert.deepEqual(pose,{recoil:0,dodge:0,block:0});
+});
+
+test('interrumpir el camino enlaza la posición actual y la recuperación puede invertir una caída',()=>{
+  const first={start:5,duration:600,points:[{x:0,y:.12,z:0},{x:2,y:.12,z:0}]};
+  const next={start:305,duration:320,points:[first.points[1],{x:2,y:.12,z:1}]};
+  const current={}, resumed={};
+  walkPose(first,305,current);
+  walkPose(continueWalk(next,first,305),305,resumed);
+  assert.deepEqual(resumed,current);
+  assert.deepEqual(first.points[1],{x:2,y:.12,z:0});
+  assert.equal(continueWalk(null,first,305),null);
+  const drop=figureTransition(null,true,305,false);
+  const back=figureTransition(drop,false,555,false);
+  assert.equal(collapsePose(back,555),.5);
+  assert.equal(collapsePose(back,1500),0);
+  assert.equal(collapsePose(drop,1500),1);
+  assert.equal(collapsePose(figureTransition(null,false,1900,false),1900),1);
+});
+
+test('los relojes de combate expiran sin volver a iniciar golpes ni victorias',()=>{
+  const strike={start:1000,kind:'melee',critical:true};
+  assert.equal(strikePhase(strike,1160),strikePhase(strike,1210));
+  assert.equal(strikePhase(strike,1500),0);
+  assert.equal(celebrationPhase(null,500),0);
+  assert.ok(celebrationPhase(1000,1700)>.3);
+  assert.equal(celebrationPhase(1000,2600),0);
 });

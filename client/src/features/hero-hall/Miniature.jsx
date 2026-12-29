@@ -1,6 +1,7 @@
 import { useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import { DoubleSide } from 'three';
+import { demoSeconds } from './heroMotion.js';
 import { poseFigure, previewMotion, rigFigure } from './motion.js';
 import { miniatureFinish } from './finishes.js';
 import { faceUniforms, updateFace } from './facePaint.js';
@@ -19,6 +20,7 @@ export default function Miniature({
   board = false,
   invisible = false,
   motion,
+  phase = 0,
   preview = 0,
   reduced = false,
   compact = board,
@@ -36,11 +38,19 @@ export default function Miniature({
   const geometry = useMemo(() => sculpt(model, compact), [model, compact]);
   useLayoutEffect(() => { if (!dragon) updateFace(face,paintModel(model)); },[face,model,dragon]);
   const rig = useMemo(() => rigFigure(geometry), [geometry]);
-  const moving = useRef(false);
+  const resetPose = useRef(false);
+  const lastIdle = useRef(-Infinity);
+  const animateIdle = !reduced && !visual.creature;
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
-    if (!board) invalidate();
-  }, [preview, board, invalidate]);
+    if (board) return;
+    invalidate();
+    // El visor usa renderizado bajo demanda. Sin actividad se duerme con
+    // el retrato, la pestaña oculta o la preferencia de movimiento reducido.
+    if (!animateIdle || preview) return;
+    const timer=setInterval(()=>{if (!document.hidden) invalidate();},1000/24);
+    return ()=>clearInterval(timer);
+  }, [preview,board,animateIdle,invalidate]);
   const mountedGeometry = useRef(null);
   useEffect(() => {
     mountedGeometry.current = geometry;
@@ -59,19 +69,22 @@ export default function Miniature({
     };
   }, [geometry, rig]);
   useFrame(() => {
-    const elapsed = (performance.now() - preview) / 1000;
-    const demo = preview > 0 && elapsed >= 0 && elapsed < 2.6;
-    const action = demo ? previewMotion(elapsed, visual) : motion?.current;
-    const active = Boolean((dragon && !reduced) || demo || action?.walk || action?.attack || action?.recoil);
-    if (dragon || active || moving.current) {
-      const time = reduced ? 0 : performance.now() / 1000;
-      poseFigure(rig, visual, action ?? {}, time, disabled);
+    const now=performance.now();
+    const elapsed=(now-preview)/1000;
+    const demo=!reduced && preview>0 && elapsed>=0 && elapsed<(dragon ? 2.6 : demoSeconds);
+    const action=reduced ? null : demo ? previewMotion(elapsed,model) : motion?.current;
+    const active=Boolean((dragon && !reduced) || demo || action?.walk || action?.attack ||
+      action?.recoil || action?.block || action?.dodge || action?.victory || action?.collapse);
+    const idle=animateIdle && (!board || now-lastIdle.current>=65);
+    if (dragon || active || idle || (resetPose.current && !animateIdle)) {
+      lastIdle.current=now;
+      poseFigure(rig, model, action ?? {}, reduced ? undefined : now/1000+phase, disabled);
       if (dragon)
         glow.current.value =
           // La lava arde más en cada fase. Es solo aspecto.
-          1.65 + 0.9 * ((anatomy?.phase?.id ?? 1) - 1) + 0.46 * Math.sin(time * 1.65) + 3 * Math.max(0, Math.sin((action?.attack || 0) * Math.PI));
+          1.65 + 0.9 * ((anatomy?.phase?.id ?? 1) - 1) + 0.46 * Math.sin(now * .00165) + 3 * Math.max(0, Math.sin((action?.attack || 0) * Math.PI));
     }
-    moving.current = active;
+    resetPose.current = active || animateIdle;
     if (demo || (dragon && !board && !reduced)) invalidate();
   });
   return (

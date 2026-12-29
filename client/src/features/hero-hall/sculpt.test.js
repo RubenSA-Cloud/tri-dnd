@@ -162,7 +162,7 @@ test('las prendas se deforman con las caderas y los dos niveles conservan el mis
           if (skinWeight.getZ(k)>0) affected.add(joints[skinIndex.getZ(k)].name);
         }
         const knees=paintModel(visual).robe ? [] : ['knee-1','knee1'];
-        assert.deepEqual(affected,new Set(['hip-1','hip1','elbow-1','elbow1',...knees]));
+        assert.deepEqual(affected,new Set(['hip-1','hip1','elbow-1','elbow1','hair',...knees]));
       }
     } finally {
       full.dispose();

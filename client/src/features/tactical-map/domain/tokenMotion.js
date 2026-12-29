@@ -54,6 +54,8 @@ export function attackReaction(visual, source, target, gridSize) {
     ? flightDuration(distance / gridSize, visual.projectileKind) : 115;
   const strength = visual.deflected ? 0.1 : miss ? 0.34 : visual.critical ? 0.42 : 0.24;
   return {
+    issuedAt: visual.createdAt,
+    kind: visual.deflected ? 'block' : miss ? 'dodge' : 'hit',
     start: visual.createdAt + delay,
     dx: (miss ? -z : x) * strength / distance,
     dz: (miss ? x : z) * strength / distance,
@@ -76,4 +78,46 @@ export function reactionWeight(reaction, now) {
   const t = (age - pause) / reaction.duration;
   if (t <= 0 || t >= 1) return 0;
   return t < 0.22 ? 1 - (1 - t / 0.22) ** 2 : 1 - smooth((t - 0.22) / 0.78);
+}
+
+// El reloj procede del evento público. Una repetición de estado nunca
+// vuelve a poner a cero una animación que ya se había consumido.
+export function strikePhase(strike,now) {
+  if (!strike) return 0;
+  const age=now-strike.start;
+  const duration=strike.kind==='melee' ? 320 : 470;
+  const pause=strike.critical ? Math.min(85,Math.max(0,age-158)) : 0;
+  const t=(age-pause)/duration;
+  return t>0 && t<1 ? t : 0;
+}
+
+export function celebrationPhase(start,now) {
+  const phase=(now-start-180)/1280;
+  return start!=null && phase>0 && phase<1 ? phase : 0;
+}
+
+export function defensePose(pose,reaction,shield,now) {
+  const weight=reaction ? reactionWeight(reaction,now) : 0;
+  const age=now-shield?.createdAt;
+  const absorb=age>=0 && age<430 ? Math.sin(Math.PI*age/430) : 0;
+  pose.block=Math.max(absorb,reaction?.kind==='block' ? weight : 0);
+  pose.dodge=reaction?.kind==='dodge' ? weight : 0;
+  pose.recoil=reaction?.kind==='hit' && !pose.block ? weight : 0;
+  return weight;
+}
+
+// Una orden nueva enlaza con la posición que ve el jugador. El recorrido
+// original y la posición autorizada de la ficha permanecen intactos.
+export function continueWalk(next,previous,time) {
+  if (!next || !previous || time>=previous.start+previous.duration) return next;
+  const point={};
+  walkPose(previous,time,point);
+  next.points[0]=point;
+  return next;
+}
+
+export function motionPhase(id) {
+  let hash=0;
+  for (const char of String(id)) hash=(31*hash+char.charCodeAt(0))|0;
+  return (Math.abs(hash)*.781)%6;
 }

@@ -6,6 +6,7 @@ import { play } from '../../lib/sfx/index.js';
 import { Sigil } from '../main-menu/GameArt.jsx';
 import { tablePath } from '../main-menu/menu.js';
 import LevelUpDialog from '../../components/LevelUpDialog.jsx';
+import { demoSeconds } from './heroMotion.js';
 import { useBoardReducedMotion } from '../tactical-map/hooks/useBoardReducedMotion.js';
 import { Studio, useStudio, useGuideFocus, Sample, baseSample, terrains } from './Studio.jsx';
 import PortraitEditor from './PortraitEditor.jsx';
@@ -56,7 +57,12 @@ export function Showcase({ hero, look, editing, starter, onBase, baseRef }) {
   const drag = useRef(null);
   useEffect(() => { setAngle(rear && editing ? Math.PI-.33 : -.25); }, [rear,editing,closeUp]);
 
-  useEffect(() => { if (closeUp) setPreview(0); }, [closeUp]);
+  useEffect(() => {
+    if (!preview) return;
+    if (closeUp || portrait || reduced) { setPreview(0); return; }
+    const timer=setTimeout(()=>setPreview(0),demoSeconds*1000);
+    return ()=>clearTimeout(timer);
+  }, [closeUp,portrait,reduced,preview]);
   const picture = <div className="hero-picture"><Portrait hero={hero} /></div>;
   const turn = (step) => setAngle((value) => value + step);
   return (
@@ -78,7 +84,7 @@ export function Showcase({ hero, look, editing, starter, onBase, baseRef }) {
             }}
             onLostPointerCapture={() => { drag.current = null; }}
           >
-            <Suspense fallback={portrait ? null : picture}><HeroFigure preview={reduced || closeUp ? 0 : preview} closeUp={fitting && closeUp==='chest' ? 'shirt' : closeUp} angle={angle} look={model} /></Suspense>
+            <Suspense fallback={portrait ? null : picture}><HeroFigure reduced={reduced || portrait} preview={reduced || closeUp || portrait ? 0 : preview} closeUp={fitting && closeUp==='chest' ? 'shirt' : closeUp} angle={angle} look={model} /></Suspense>
           </div>
         </FigureBoundary>
       {!portrait && <>
@@ -96,7 +102,8 @@ export function Showcase({ hero, look, editing, starter, onBase, baseRef }) {
         {!portrait && <button className="hero-demo" onClick={() => focus(!closeUp)}>
           {closeUp ? 'Cuerpo' : 'Rostro'}
         </button>}
-        {!portrait && !reduced && !closeUp && <button className="hero-demo" onClick={() => setPreview(performance.now())}>Animar</button>}
+        {!portrait && !reduced && !closeUp && <button className="hero-demo" onClick={() => setPreview(preview ? 0 : performance.now())}
+          title="Paso, acción de clase, defensa y victoria">{preview ? 'Detener' : 'Animar'}</button>}
         {portrait && <button onClick={() => setPortrait(false)}>
           <Sigil name="die" size={18} />Miniatura
         </button>}

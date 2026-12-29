@@ -38,6 +38,7 @@ function clearAimTimers() {
 
 export const useRoom = create((set, get) => ({
   connected: false,
+  motionEpoch: 0,
   campaignId: null,
   campaignName: '',
   role: null, // 'dm' | 'jugador'
@@ -104,8 +105,9 @@ export const useRoom = create((set, get) => ({
       const { campaignId } = get();
       if (campaignId) {
         socket.emit('room:join', { campaignId }, (resp) => {
-          if (!resp?.error) {
+          if (!resp?.error && get().campaignId === campaignId) {
             set((s) => ({
+              motionEpoch: s.motionEpoch + 1,
               role: resp.role,
               isLive: resp.isLive,
               campaignName: resp.campaignName,
@@ -118,7 +120,13 @@ export const useRoom = create((set, get) => ({
         });
       }
     });
-    socket.on('disconnect', () => set({ connected: false, online: [] }));
+    socket.on('disconnect', () => set({ connected: false, online: [], combatVisuals: [], spellFx: [] }));
+    // Las acciones retenidas por los dados pertenecen a la conexión que
+    // las recibió. Al reconectar prevalece la instantánea de room:join.
+    function combatAfterDice(fn) {
+      const connection=socket.id;
+      afterDice(get().campaignId,()=>{ if (connection && socket?.id===connection) fn(); });
+    }
     socket.on('chat:new', (message) => {
       // Una tirada entra en la cola de revelado (rueda en esta pantalla una
       // sola vez) y su línea del registro espera al dado como todo lo demás.
@@ -161,7 +169,7 @@ export const useRoom = create((set, get) => ({
     socket.on('table:live', ({ isLive }) => set({ isLive }));
     // El estado de combate (vida, turno, recursos) también espera: si no, la
     // barra de vida bajaba antes de que cayera el dado del daño.
-    socket.on('combat:state', (combat) => afterDice(get().campaignId, () => {
+    socket.on('combat:state', (combat) => combatAfterDice(() => {
       const changes = statusChanges(get().combat, combat);
       set({ combat });
       for (const change of changes) showCombatVisual(change);
@@ -184,7 +192,7 @@ export const useRoom = create((set, get) => ({
         set((state) => ({ combatVisuals: state.combatVisuals.filter((item) => item.id !== id) }));
       }, 1800);
     }
-    socket.on('combat:visual', (visual) => afterDice(get().campaignId, () => showCombatVisual(visual)));
+    socket.on('combat:visual', (visual) => combatAfterDice(() => showCombatVisual(visual)));
     // Alguien de la mesa está apuntando un conjuro: se guarda una sola mira
     // por lanzador y se sustituye con cada movimiento de la plantilla.
     socket.on('combate:apuntando', (aim) => {
@@ -208,7 +216,7 @@ export const useRoom = create((set, get) => ({
     });
     socket.on('combate:efecto', (fx) => {
       const room = get().campaignId;
-      afterDice(room, () => {
+      combatAfterDice(() => {
         const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         const travel = reduced ? 0 : spellFlightMs(fx);
@@ -266,7 +274,7 @@ export const useRoom = create((set, get) => ({
     });
     // Resumen de combate (Fase 4, añadido): cuando se revela el último golpe
     socket.on('combate:resumen', (summary) => {
-      afterDice(get().campaignId, () => set({ combatSummary: { ...summary, key: Date.now() } }));
+      combatAfterDice(() => set({ combatSummary: { ...summary, key: Date.now() } }));
     });
     socket.on('jefe:presentacion', (boss) => {
       // Solo los jefes que el servidor ya presentó en esta mesa.
