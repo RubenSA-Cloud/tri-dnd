@@ -1,9 +1,10 @@
+import { starterShirts } from '../../../../shared/miniatureLooks.mjs';
 import { classDetails } from '../../../../shared/classDetails.mjs';
 
 // Los cortes y tintes se resuelven desde la clase y la armadura visible.
 // En la ficha solo se guardan las excepciones elegidas por el jugador.
 export const garments = {
-  chest: { title:'Torso', cuts:{ bare:'Sin camisa', plain:'Camisa básica', strap:'Bandolera', cross:'Arnés cruzado', tunic:'Cruzado', vest:'Jubón', herald:'Heráldico', scales:'Escamas', fluted:'Acanalado' } },
+  chest: { title:'Torso', cuts:{ ...starterShirts, strap:'Bandolera', cross:'Arnés cruzado', tunic:'Cruzado', vest:'Jubón', herald:'Heráldico', scales:'Escamas', fluted:'Acanalado' } },
   shoulders: { title:'Hombros', cuts:{ none:'Sin hombreras', round:'Redondas', layered:'Escalonadas', fur:'Pieles', leaf:'Hojas', puff:'Abullonadas', spire:'Puntas' } },
   collar: { title:'Cuello', cuts:{ simple:'Bajo', scarf:'Pañuelo', high:'Alzado', ruff:'Gola', chain:'Medallón' } },
   cloak: { title:'Capa', cuts:{ none:'Sin capa', long:'Larga', short:'Corta', side:'De un lado', torn:'Desgarrada' } },
@@ -35,7 +36,7 @@ const CASTER_ROBE_CLASSES = new Set(['wizard', 'sorcerer', 'warlock', 'cleric', 
 // En el creador (nivel 1) solo se ofrecen prendas humildes y coherentes.
 // El catálogo completo queda disponible después en el Salón de héroes.
 const STARTER_ALLOWED_CUTS = {
-  chest: ['bare', 'plain', 'tunic'],
+  chest: [...Object.keys(starterShirts), 'tunic'],
   shoulders: ['none'],
   collar: ['simple', 'scarf'],
   cloak: ['none', 'short', 'torn'],
@@ -173,12 +174,12 @@ export function resolveOutfit({ style, armor, armorStyle, paint }, dye, paints) 
   const outfit = {};
   for (const key of Object.keys(garments)) {
     const standard = details?.[key] ?? suit[key];
-    const starterBare = armor && details?.[key] && (
-      (key === 'chest' && paint?.[key] === 'bare')
-      || ((key === 'shoulders' || key === 'cuffs') && paint?.[key] === 'none')
-    );
-    const cut = starterBare ? standard : (paint?.[key] ?? standard);
-    const color = paint?.[key+'Dye'] ?? (key==='cloak' && paint?.cloth!=='class' ? paint?.cloth : null) ?? suit.accents[key];
+    // La armadura tapa la camisa, pero el corte reaparece al quitársela.
+    const shirt = key==='chest' && Object.hasOwn(starterShirts,paint?.chest);
+    const covered = armor && (shirt || (details?.[key] && (key==='shoulders' || key==='cuffs') && paint?.[key]==='none'));
+    const cut = covered ? standard : (paint?.[key] ?? standard);
+    const accent = shirt && !armor ? null : suit.accents[key];
+    const color = paint?.[key+'Dye'] ?? (key==='cloak' && paint?.cloth!=='class' ? paint?.cloth : null) ?? accent;
     outfit[key] = { cut, color: paints[color] ?? base[key], standard };
   }
   return outfit;

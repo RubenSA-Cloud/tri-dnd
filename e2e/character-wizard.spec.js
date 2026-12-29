@@ -152,12 +152,16 @@ test('la guía recorre los siete pasos y permite revisar la captura antes de vol
   await press('Siguiente');
   await press('Siguiente');
   await expect(dialog.getByLabel('Peinado',{exact:true})).toHaveValue('bob');
-  await press('Elegir Trenzas');
+  await press('Elegir Ondas');
   await press('Siguiente');
   await expect(dialog.getByLabel('Cicatriz',{exact:true})).toHaveValue('brow');
   await press('Siguiente');
   await expect(dialog.getByLabel('Camisa base',{exact:true})).toHaveValue('bare');
-  await press('Camisa básica');
+  await expect(dialog.locator('.starter-shirts img')).toHaveCount(6);
+  await press('Chaleco');
+  await press('Lino acordonado');
+  await press('Deshacer');
+  await expect(dialog.getByLabel('Camisa base',{exact:true})).toHaveValue('jerkin');
   await press('Siguiente');
   await press('Peana · Templo');
   await press('Revisar');
@@ -184,7 +188,7 @@ test('la guía recorre los siete pasos y permite revisar la captura antes de vol
   await expect(base).toBeFocused();
   await expect(page.getByRole('button',{name:'Identidad',exact:true})).toBeVisible();
   await expect.poll(async ()=>(await read()).miniature)
-    .toEqual({...previous,physique:'athletic',face:'angular',hair:'braid',chest:'plain',base:'temple'});
+    .toEqual({...previous,physique:'athletic',face:'angular',hair:'waves',chest:'jerkin',base:'temple'});
   const saved=await read();
   expect(saved.avatar_path).toContain('/uploads/avatars/');
   expect(saved.status).toBe('draft');

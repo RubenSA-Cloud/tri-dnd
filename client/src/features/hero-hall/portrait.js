@@ -73,7 +73,7 @@ export function sculptHead(tools, m, y) {
     [-.213,mandible,.206,0,.072],[-.101,cheekWidth,.263,0,.024],
     [-.04,boneWidth,.288,0,.007],[.012,.269,.282],[.077,.278,.303],
     [.186,.28,.291],[.285,.228,.226],[.337,.148,.152],[.36,.065,.067],
-  ],paintable,small ? 9 : 22,(point,u,v,j) => {
+  ],paintable,small ? 9 : 32,(point,u,v,j) => {
     // Plano de los pómulos y cuencas bajo el arco de las cejas.
     if (v<=0 || j>6) return;
     const cheek = Math.sin(Math.PI*Math.abs(u))*v;
@@ -112,7 +112,7 @@ export function sculptHead(tools, m, y) {
       [tip,nose*.82,.044,0,depth-.044],[tip+.019,nose*.61,.046,0,depth-.046],
       [.024,.035,.038,0,bridge-.038],[.076,.054,.03,0,.268]],paintable,small ? 5 : 14);
     if (!small) {
-      ball(0,smile ? -.202 : -.191,.278,.068,.015,.013,lip,undefined,8);
+      ball(0,smile ? -.202 : -.19,.28,.072,.014,.014,lip,undefined,12);
       if (smile) {
         ball(0,-.17,.289,.085,.028,.012,ink,undefined,8);
         ball(0,-.16,.299,.068,.012,.008,bone,undefined,8);
@@ -124,8 +124,8 @@ export function sculptHead(tools, m, y) {
       if (!small) {
         ball(.68*nose*s,tip-.006,.309+wing,nose*.49,.018,.021,skin,undefined,8);
         ball(.68*nose*s,tip-.022,.332+wing,.014,.006,.008,shade,undefined,6);
-        line([0,-.174,.293],mid,.008,.008,ink);
-        line(mid,end,.009,.003,ink);
+        line([0,-.174,.293],mid,.005,.006,ink);
+        line(mid,end,.006,.002,ink);
       } else line([0,-.174,.294],end,.012,.006,ink);
     }
   }
@@ -157,9 +157,9 @@ export function sculptHead(tools, m, y) {
         ball(.12*s,eye,.277,.042*width,.016*opening,.012,dragon || m.eyeColor!=='natural' ? iris : shade,angle);
       } else {
         ball(.122*s,eye-.004,.268,.07*width,.027*opening,.02,dragon ? iris : '#eddac0',angle);
-        ball(.115*s,eye,.282,.034,.029*opening,.012,iris,angle);
-        ball(.115*s,eye,.291,dragon ? .009 : .017,.021*opening,.007,ink,angle);
-        ball(.105*s,eye+.012*opening,.301,.009,.009*opening,.006,'#fff7dd');
+        ball(.122*s,eye,.282,.029,.026*opening,.011,iris,angle,14);
+        ball(.124*s,eye,.29,dragon ? .008 : .014,.018*opening,.007,ink,angle,12);
+        ball(.124*s-.008,eye+.01*opening,.299,.006,.006*opening,.004,'#fff7dd');
         const lid = [.125*s,eye+.031*opening,.274];
         line([.049*s,eye+.013*opening-.073*tilt,.284],lid,.004,.009,ink);
         line(lid,[.202*s,eye+.017*opening+.073*tilt,.213],.009,.003,ink);
@@ -310,6 +310,47 @@ export function sculptHead(tools, m, y) {
 // Se comparte la base del cuero cabelludo. Cada corte tiene un perfil
 // simplificado para el tablero y mechones adicionales en el taller.
 function styleHair({ hair, locks, trim, small, form, ball, line, crowned, earrings }) {
+  if (hair==='waves' || hair==='locs') {
+    // Mechones barridos desde la raya hasta la nuca, sin cerrar la frente.
+    const twists=hair==='locs';
+    const n=small ? 3 : twists ? 8 : 6;
+    for (const s of sides) {
+      for (let i=0;i<n;i++) {
+        const a=i/(n-1)*1.51;
+        const u=Math.cos(a), v=Math.sin(a);
+        const r=small ? .124 : twists ? .052 : .093;
+        const end=(twists ? -.647 : -.469)-.14*v-.068*Math.cos(3*i+s);
+        const x=s*(.332*u+.022);
+        const z=.127-.537*v;
+        const lock=tone(locks,.81+.21*Math.cos(i*4+s));
+        const curl=twists ? .023 : .058;
+        const side=earrings && i===0 ? s*.055 : 0;
+        form([[end,r*.36,r*.47,x+side,z+.144*u],
+          [end+.068,r*.94,r,x+side+s*curl*.83,z+.122*u],
+          [end+.119,r,r,x+side+s*curl,z+.105*u],
+          [end+.179,r*1.04,r,x+side+s*curl*.51,z+.088*u],
+          [end+.237,r*1.07,r,x+side-s*curl*.24,z+.074*u],
+          [-.154,r,r,x+side,z+.06*u],[.053,r,r,x*.91,z+.054],
+          [.224,r*1.17,r,x*.83,z*.82+.049],[.345,r,r,x*.58,z*.54+.071],
+          [.415,.036,.059,x*.24,z*.28+.032]],lock,small ? 4 : 9);
+        if (!small && twists && i%3===0) {
+          const rise=i===0 ? .25 : .105;
+          const cx=x+side+s*curl*(i===0 ? -.24 : .96);
+          const cz=z+(i===0 ? .074 : .11)*u;
+          line([cx,end+rise-.022,cz],[cx,end+rise+.022,cz],r*1.19,r*1.19,steel(trim),10);
+        }
+      }
+      for (let i=0;i<(small ? 1 : 3);i++) {
+        const k=i*.035;
+        form([[.035+k,.017,.024,s*.28,.169+k],
+          [.155+k,.079,.063,s*.212,.242+k],
+          [.243+k,.078,.073,s*.103,.29-k],
+          [.308+k,.064,.067,s*.035,.237-k],
+          [.407+k*.3,.023,.036,s*.012,.065]],tone(locks,1.21-i*.22),small ? 5 : 10);
+      }
+    }
+    return;
+  }
   if (hair === 'curls') {
     form([[-.073,.32,.231,0,-.116],[.14,.381,.36,0,-.051],
       [.314,.348,.331,0,-.055],[.468,.237,.221,0,-.057],[.513,.075,.117,0,-.06]],locks);

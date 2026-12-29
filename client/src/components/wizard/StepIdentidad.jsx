@@ -28,7 +28,7 @@ function MiniatureEditor({ char, patch }) {
     <section className="wizard-miniature" aria-label="Personalizar miniatura">
       <Studio key={step ?? 'preview'} initialStep={step ?? 'Figura'}>
         {step ? <PaintControls hero={char} webGL={supportsFigure()} visual={look.visual} starterMode
-          viewer={<Showcase hero={char} look={look} editing />} onClose={()=>setStep(null)} review={portrait}
+          viewer={<Showcase hero={char} look={look} editing starter />} onClose={()=>setStep(null)} review={portrait}
           favorites={char.miniature_favorites ?? []} setFavorites={miniature_favorites=>patch({miniature_favorites})}
           setPaint={miniature=>patch({ miniature })} /> :
           <div className="wizard-workbench">

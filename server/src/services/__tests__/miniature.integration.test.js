@@ -3,7 +3,18 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { apiFetch, registerUser, startTestServer } from './helpers/liveServer.js';
-import { tableMiniature } from '../miniature.js';
+import { tableMiniature, validFavorites, validMiniature } from '../miniature.js';
+import { starterShirts, hairstyles } from '../../../../shared/miniatureLooks.mjs';
+
+test('la mesa y los favoritos conservan cada conjunto inicial sin aceptar variantes desconocidas',()=>{
+  for (const chest of Object.keys(starterShirts)) for (const hair of Object.keys(hairstyles)) {
+    const paint={chest,hair,cloth:'pine'};
+    assert.ok(validFavorites([{name:'Viaje',paint}]));
+    assert.deepEqual(tableMiniature({miniature:JSON.stringify(paint)}).paint,paint);
+  }
+  assert.equal(validMiniature({chest:'unknown'}),false);
+  assert.equal(validMiniature({hair:'constructor'}),false);
+});
 
 test('la mesa solo recibe formas visibles y un grimorio requiere inventario y elección expresa', () => {
   const project = (inventory, miniature={}) => tableMiniature({

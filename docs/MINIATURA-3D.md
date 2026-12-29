@@ -274,7 +274,7 @@ El laúd es ornamental, al igual que las ganzúas y las dagas bordadas. Las arma
 
 [Identidad en el creador](capturas/creador-peanas.jpg) · [Detalle de peana](capturas/salon-peana.jpg) · [Retrato en el Salón](capturas/salon-retrato.jpg) · [Vista de 390 px](capturas/creador-peana-movil.jpg). Capturas locales de un personaje ficticio con la ilustración de clase de la aplicación.
 
-Desde **Identidad → Diseñar aspecto** se recorren siete pasos. Figura, Rasgos, Cabeza y Marcas definen al personaje. Ropa base permite elegir camisa y color. Peana y Revisión completan el recorrido. Se puede saltar entre pasos o volver a Identidad con Esc. Los cambios se guardan en el borrador. En Revisión se puede capturar el rostro o el cuerpo y confirmar la imagen por separado.
+Desde **Identidad → Diseñar aspecto** se recorren siete pasos. Figura, Rasgos, Cabeza y Marcas definen al personaje. Ropa base permite elegir entre ir sin camisa, camisa básica, lino acordonado, paño cruzado, chaleco o esclavina y ajustar el tinte. En este paso se aparta la armadura para probar las prendas. Al volver a la ficha, la armadura equipada tiene prioridad y la prenda reaparece al desequiparla. El peinado incluye ondas y mechones con anillas, salvo en dracónidos. Peana y Revisión completan el recorrido. Se puede saltar entre pasos o volver a Identidad con Esc. Los cambios se guardan en el borrador. En Revisión se puede capturar el rostro o el cuerpo y confirmar la imagen por separado.
 
 En el **Salón → Personalizar**, el recorrido incluye el atuendo completo, la pintura y los accesorios. El paso Armas aparece si hay armas, escudo o grimorio que mostrar. «Guardar miniatura» confirma los cambios y Esc o «Cancelar» los descartan.
 

@@ -75,7 +75,7 @@ test('el creador limita el atuendo inicial a prendas humildes de nivel 1', () =>
   const monkChest = starterGarmentCuts('monk', null, 'chest');
   const monkShoulders = starterGarmentCuts('monk', null, 'shoulders');
   const monkCuffs = starterGarmentCuts('monk', null, 'cuffs');
-  assert.deepEqual(Object.keys(monkChest), ['bare', 'plain', 'tunic']);
+  assert.deepEqual(Object.keys(monkChest), ['bare','plain','lace','wrap','jerkin','mantlelet','tunic']);
   assert.deepEqual(Object.keys(monkShoulders), ['none']);
   assert.deepEqual(Object.keys(monkCuffs), ['none', 'wraps']);
 

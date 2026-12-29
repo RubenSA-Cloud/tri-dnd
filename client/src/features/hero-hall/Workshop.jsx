@@ -1,8 +1,9 @@
+import { starterShirts, hairstyles } from '../../../../shared/miniatureLooks.mjs';
 import { useId, useState } from 'react';
 import { useStudio, terrains, Sample } from './Studio.jsx';
 import AppearanceGuide, { TraitSamples } from './AppearanceGuide.jsx';
 import { Cuts, Pedestals, Favorites } from './Collections.jsx';
-import { variation } from './variations.js';
+import { variation, randomShirt } from './variations.js';
 import { Sigil } from '../main-menu/GameArt.jsx';
 import { api } from '../../api.js';
 import { defaults, paints, paintModel } from './palette.js';
@@ -43,7 +44,7 @@ const groups = {
   Cabeza: [
     ['patch','Parche',{ natural:'Sin parche', left:'Ojo izquierdo', right:'Ojo derecho' }],
     ['head','Cabeza',{ auto:'Automática', open:'Descubierta', helmet:'Casco nasal', visor:'Yelmo cerrado', plume:'Con penacho', hood:'Capucha', cowl:'Embozada', mask:'Máscara' }],
-    ['hair','Peinado',{ cropped:'Corto', braid:'Trenzas', mane:'Melena', crest:'Cresta', bald:'Rapado', curls:'Rizos', bun:'Moño alto', pony:'Coleta', bob:'Media melena', swept:'De lado' }],
+    ['hair','Peinado',hairstyles],
     ['beard','Barba',{ none:'Sin barba', short:'Corta', long:'Larga' }],
     ['hairColor','Cabello',['coal','chestnut','auburn','wheat','silver','snow']],
   ],
@@ -159,17 +160,20 @@ function ClassDetails({ visual, choose, setRear, webGL }) {
 function StarterClothing({ visual, choose }) {
   const {catalog} = useStudio();
   const paint = visual.paint ?? {};
-  const cut = paint.chest === 'plain' ? 'plain' : 'bare';
+  const cut = paint.chest ?? 'bare';
+  const options = Object.hasOwn(starterShirts,cut) ? starterShirts : {...starterShirts,[cut]:garments.chest.cuts[cut]};
+  const rest = {...paint};
+  delete rest.chest;
   return (
     <div className="wardrobe">
       {catalog && <div className="studio-tiles starter-shirts">
-        {['bare','plain'].map(chest=><button type="button" key={chest} aria-pressed={chest===cut}
+        {Object.entries(options).map(([chest,name])=><button type="button" key={chest} aria-pressed={chest===cut}
           onClick={()=>choose('chest',chest)}>
-          <Sample part="chest" visual={{...visual,armor:null,armorStyle:null,primary:null,secondary:null,paint:{...paint,chest}}} />
-          {chest==='bare' ? 'Sin camisa' : 'Camisa básica'}
+          <Sample part="chest" visual={{...visual,armor:null,armorStyle:null,primary:null,secondary:null,paint:{...rest,chest}}} />
+          {name}
         </button>)}
       </div>}
-      <Choice title="Camisa base" options={{ bare: 'Sin camisa (piel visible)', plain: 'Camisa básica' }}
+      <Choice title="Camisa base" options={options}
         value={cut} onChange={(value) => choose('chest', value)} />
       <fieldset className="paint-swatches">
         <legend>Color de ropa · {labels[paint.cloth ?? 'class']}</legend>
@@ -181,7 +185,7 @@ function StarterClothing({ visual, choose }) {
         ))}
       </fieldset>
       <p className="hero-muted">
-        Aquí defines solo la apariencia base de tu personaje. Las armaduras del compendio (cuero, mallas, placas…) se muestran automáticamente al equiparlas en la ficha.
+        La armadura cubre la ropa al equiparla en la ficha. Cuando te la quites, volverás a ver tu elección.
       </p>
     </div>
   );
@@ -237,7 +241,7 @@ function Wardrobe({ visual, choose, setPaint, setRear, webGL }) {
             </button>;
           })}
         </fieldset>}
-        {part==='chest' && <p className="hero-muted">La armadura equipada en la ficha determina el material del torso.</p>}
+        {part==='chest' && <p className="hero-muted">La armadura equipada cubre las prendas iniciales y determina el material del torso.</p>}
         {part==='boots' && outfit.skirt.cut==='robe' && <p className="hero-muted">La túnica larga cubre gran parte de las botas.</p>}
       </>}
       {modified &&
@@ -310,7 +314,7 @@ export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFa
   const tools = <>
         <button type="button" disabled={busy} onClick={()=>{
           const randomPaint = variation(visual);
-          setPaint(starterMode ? { ...randomPaint, ...starterPaint(visual.style) } : randomPaint);
+          setPaint(starterMode ? { ...randomPaint, ...starterPaint(visual.style), chest:randomShirt() } : randomPaint);
           if (!['Rasgos','Cabeza','Marcas','Peana'].includes(tab)) focus(false);
         }}><Sigil name="die" size={16}/>Azar</button>
         <button type="button" disabled={busy || !history.length} onClick={undo}>Deshacer</button>
@@ -336,6 +340,7 @@ export function PaintControls({ webGL, visual, setPaint:commit, favorites, setFa
               const [,name,choices]=Object.values(groups).flat().find(entry=>entry[0]===key);
               return <div key={key}><dt>{name}</dt><dd>{choices[selected[key]]}</dd></div>;
             })}
+            {starterMode && <div><dt>Ropa base</dt><dd>{garments.chest.cuts[visual.paint.chest ?? 'bare']}</dd></div>}
             <div><dt>Peana</dt><dd>{terrains[selected.base]}</dd></div>
           </dl>
           {!review && <p className="hero-muted">Después de guardar, abre el retrato en el Salón para capturar tu miniatura.</p>}

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { sculpt } from './sculpt.js';
 import { figureFrame, paintModel } from './palette.js';
-import { garments } from './wardrobe.js';
+import { starterShirts } from '../../../../shared/miniatureLooks.mjs';
+import { garments, starterPaint } from './wardrobe.js';
 import { CLASS_ART_INDICES, SPECIES_ART_INDICES } from '../../lib/creatorArt.js';
 
 test('las nueve especies generan figuras finitas y ligeras en el tablero y el Salón', () => {
@@ -26,7 +27,7 @@ test('cada rasgo cambia la geometría tanto en el taller como en la mesa', () =>
     expression:['natural','smile','smirk','stern','worried'],
     eyes:['natural','round','almond','narrow','downturned'],
     nose:['natural','broad','button','aquiline','fine','snub'],
-    hair:['cropped','braid','mane','crest','bald','bun','bob','curls','swept','pony'],
+    hair:['cropped','braid','mane','crest','bald','bun','bob','curls','swept','pony','waves','locs'],
     physique:['regular','slim','stout','athletic','broad','curvy'],
   };
   for (const small of [true,false]) {
@@ -90,7 +91,7 @@ test('cada pieza admite cortes distintos y cambiar su tinte conserva el resto de
     for (const small of [true,false]) {
       const seen = [];
       for (const cut of Object.keys(cuts)) {
-        const g = sculpt({ ...hero, paint:{ [part]:cut } },small);
+        const g = sculpt({ ...hero, armor:part==='chest' ? null : hero.armor, paint:{ [part]:cut } },small);
         const positions=g.attributes.position.array;
         assert.ok(positions.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite));
         assert.ok(!seen.some(a=>isDeepStrictEqual(a,positions)),part+' '+cut);
@@ -185,5 +186,41 @@ test('la cámara de detalle sigue la altura del cráneo, incluso con gorro o cue
     }
     assert.ok(highest>0 && highest<size.height/2,race);
     geometry.dispose();
+  }
+});
+
+test('las camisas iniciales respetan la armadura y se recuperan al desequiparla',()=>{
+  for (const chest of Object.keys(starterShirts)) {
+    const paint=Object.freeze({...starterPaint('paladin'),chest,cloth:'pine'});
+    const hero={style:'paladin',paint};
+    for (const [armor,armorStyle] of [['Light','leather'],['Medium','lamellar'],['Heavy','fullSuit'],['Medium',undefined]]) {
+      const covered=paintModel({...hero,armor,armorStyle}).outfit.chest;
+      assert.equal(covered.cut,covered.standard);
+    }
+    const model=paintModel(hero);
+    assert.equal(model.outfit.chest.cut,chest);
+    assert.equal(model.outfit.chest.color,model.dye);
+  }
+});
+
+test('la ropa base cabe en el presupuesto de ambas vistas y conserva sus anclajes',()=>{
+  for (const [i,race] of SPECIES_ART_INDICES.entries()) {
+    const style=CLASS_ART_INDICES[i];
+    for (const small of [true,false]) {
+      for (const [j,chest] of Object.keys(starterShirts).entries()) {
+        const physique=['regular','curvy','athletic','broad','slim','stout'][(i+j)%6];
+        const paint={...starterPaint(style),chest,physique,hair:i%2 ? 'waves' : 'locs',pose:['advance','guard','rest'][j%3]};
+        const g=sculpt({race,style,paint},small);
+        const label=[race,chest,physique].join(' ');
+        for (const joint of ['torso','arm-1','arm1','elbow-1','elbow1','hand-1','hand1']) {
+          assert.ok(g.userData.joints.some(j=>j.name===joint),label+' '+joint);
+        }
+        assert.ok(g.index.count/3 <= (small ? 5000 : 30000),label);
+        const {position,normal}=g.attributes;
+        assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite),label);
+        assert.ok(g.index.array.every(v=>v<position.count),label);
+        g.dispose();
+      }
+    }
   }
 });

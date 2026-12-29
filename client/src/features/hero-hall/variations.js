@@ -1,3 +1,10 @@
+import { starterShirts } from '../../../../shared/miniatureLooks.mjs';
+
+export function randomShirt(random=Math.random) {
+  const cuts=Object.keys(starterShirts);
+  return cuts[Math.floor(random()*cuts.length)];
+}
+
 // Se sortean rasgos y una combinación de tintes. Los cortes y distintivos
 // automáticos se resuelven de nuevo para la clase y el equipo actuales.
 const palettes = {
@@ -28,7 +35,7 @@ export function variation({race,style,paint,armor},random=Math.random) {
     pose:pick(['advance','guard','rest']), base,
   };
   if (race!=='dragonborn') {
-    next.hair=pick(['cropped','braid','mane','curls','bun','bob','swept','pony']);
+    next.hair=pick(['cropped','braid','mane','curls','bun','bob','swept','pony','waves','locs']);
     next.hairColor=pick(['coal','chestnut','auburn','wheat','silver','snow']);
     next.beard=race==='dwarf' ? pick(['short','long']) : 'none';
   }

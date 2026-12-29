@@ -1,3 +1,4 @@
+import { starterShirts } from '../../../../shared/miniatureLooks.mjs';
 import { useRef, useEffect, useState } from 'react';
 import { baseSample, Sample, terrains, useStudio } from './Studio.jsx';
 import { defaults, paints } from './palette.js';
@@ -54,7 +55,9 @@ export function Cuts({ visual, part, standard, setCut, cuts: providedCuts }) {
     {Object.entries(cuts).map(([cut,title])=>
       <button key={cut} type="button" aria-pressed={selected===cut}
         aria-label={'Corte · '+title} onClick={()=>setCut(cut)}>
-        <Sample part={part} visual={{...model,paint:{...paint,[part]:cut}}} />
+        <Sample part={part} visual={{...model,
+          ...(part==='chest' && Object.hasOwn(starterShirts,cut) && {armor:null,armorStyle:null}),
+          paint:{...paint,[part]:cut}}} />
         {cut===standard ? '✦ ' : ''}{title}
       </button>)}
   </div>;

@@ -1,3 +1,4 @@
+import { starterShirts, hairstyles } from '../../../shared/miniatureLooks.mjs';
 import { classDetails } from '../../../shared/classDetails.mjs';
 import { hasBook, visibleGear } from '../../../shared/miniatureGear.mjs';
 
@@ -6,7 +7,7 @@ import { hasBook, visibleGear } from '../../../shared/miniatureGear.mjs';
 const garmentDyes = ['wine','ochre','pine','sea','indigo','ivory','coal','chestnut','silver','copper','gold'];
 const OPTIONS = {
   ...Object.fromEntries(Object.entries(classDetails).map(([key,part])=>[key,Object.keys(part.options)])),
-  chest: ['bare','plain','strap','cross','tunic','vest','herald','scales','fluted'],
+  chest: [...Object.keys(starterShirts),'strap','cross','tunic','vest','herald','scales','fluted'],
   shoulders: ['none','round','layered','fur','leaf','puff','spire'],
   collar: ['simple','scarf','high','ruff','chain'],
   cloak: ['none','long','short','side','torn'],
@@ -37,7 +38,7 @@ const OPTIONS = {
   eyes: ['round', 'almond', 'narrow', 'downturned'],
   eyeColor: ['hazel', 'emerald', 'azure', 'amber', 'violet', 'ice', 'ruby'],
   nose: ['fine', 'broad', 'snub', 'aquiline', 'button'],
-  hair: ['cropped', 'braid', 'mane', 'crest', 'bald', 'curls', 'bun', 'pony', 'bob', 'swept'],
+  hair: Object.keys(hairstyles),
   hairColor: ['coal', 'chestnut', 'auburn', 'wheat', 'silver', 'snow'],
   beard: ['none', 'short', 'long'],
   head: ['open', 'hood', 'auto', 'helmet', 'visor', 'plume', 'cowl', 'mask'],

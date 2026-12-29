@@ -263,7 +263,7 @@ test('un solo visor para retrato, peana, catálogo, azar y conjuntos recuperable
   await click('Peana · Templo');
   await click('Borde · Plata');
   await click('Atuendo');
-  await expect(page.locator('.cuts img')).toHaveCount(9);
+  await expect(page.locator('.cuts img')).toHaveCount(13);
   await expect(page.locator('.hero-stage canvas')).toHaveCount(1);
   await click('Corte · Escamas');
   await expect(page.getByLabel('Corte',{exact:true})).toHaveValue('scales');

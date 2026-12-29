@@ -42,12 +42,14 @@ export class FigureBoundary extends Component {
   }
 }
 
-export function Showcase({ hero, look, editing, onBase, baseRef }) {
+export function Showcase({ hero, look, editing, starter, onBase, baseRef }) {
   const {tab,portrait,setPortrait,closeUp,focus,rear,open} = useStudio();
   const base = baseSample(look.visual);
   // Se aparta el yelmo solo durante el primer plano. La elección guardada se conserva.
   const exposed = editing && ['Rasgos','Marcas'].includes(tab);
-  const model = exposed ? {...look,visual:{...look.visual,paint:{...look.visual.paint,head:'open'}}} : look;
+  const fitting = starter && tab==='Atuendo';
+  const model = fitting ? {...look,visual:{...look.visual,armor:null,armorStyle:null,primary:null,secondary:null}} :
+    exposed ? {...look,visual:{...look.visual,paint:{...look.visual.paint,head:'open'}}} : look;
   const [preview,setPreview] = useState(0);
   const reduced = useBoardReducedMotion();
   const [angle, setAngle] = useState(-.25);
@@ -76,7 +78,7 @@ export function Showcase({ hero, look, editing, onBase, baseRef }) {
             }}
             onLostPointerCapture={() => { drag.current = null; }}
           >
-            <Suspense fallback={portrait ? null : picture}><HeroFigure preview={reduced || closeUp ? 0 : preview} closeUp={closeUp} angle={angle} look={model} /></Suspense>
+            <Suspense fallback={portrait ? null : picture}><HeroFigure preview={reduced || closeUp ? 0 : preview} closeUp={fitting && closeUp==='chest' ? 'shirt' : closeUp} angle={angle} look={model} /></Suspense>
           </div>
         </FigureBoundary>
       {!portrait && <>

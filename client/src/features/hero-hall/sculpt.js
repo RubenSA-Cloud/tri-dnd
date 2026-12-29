@@ -75,7 +75,7 @@ function workbench(small) {
   // Secciones elípticas de abajo arriba. Compartir los vértices de cada
   // anillo suaviza las transiciones entre mandíbula, pómulos y sienes.
   // El modificador permite tallar pliegues sin añadir mallas al render.
-  function loft(rows, color, segments = small ? 7 : 16, shape) {
+  function loft(rows, color, segments = small ? 7 : 16, shape, open = false) {
     const vertices = [], faces = [];
     for (const [j,[y,rx,rz,x=0,z=0]] of rows.entries()) {
       for (let i=0; i<segments; i++) {
@@ -92,14 +92,14 @@ function workbench(small) {
     // La tapa tiene su propia normal. Se cose de un extremo al otro
     // para no cruzar los pliegues de los bajos con un abanico de triángulos.
     const bottom = vertices.length/3, top = bottom+segments;
-    for (const start of [0,bottom-segments]) {
+    for (const start of open ? [] : [0,bottom-segments]) {
       for (let i=0;i<segments;i++) {
         const k=(start+(i+Math.floor(segments/4))%segments)*3;
         vertices.push(vertices[k],vertices[k+1],vertices[k+2]);
       }
     }
     let left=0, right=segments-1;
-    while (right-left>1) {
+    while (!open && right-left>1) {
       const mid = (right-left)%2 ? left+1 : right-1;
       faces.push(bottom+left,bottom+right,bottom+mid,top+left,top+mid,top+right);
       if (mid===left+1) left++; else right--;

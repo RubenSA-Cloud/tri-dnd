@@ -76,7 +76,8 @@ body:has(.appearance-guide[open]) { overflow:hidden; }
 .guide-samples button { font-size:1rem; }
 .guide-samples img,.guide-samples span { object-fit:contain; width:100%; height:clamp(4.5rem,11dvh,8.5rem); }
 .guide-samples.silhouettes :is(img,span) { height:clamp(6.2rem,14dvh,10.5rem); }
-.starter-shirts,.guide-review { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
+.studio-tiles.starter-shirts { grid-template-columns:repeat(3,minmax(0,1fr)); font-size:clamp(.85rem,3.8cqw,1rem); }
+.guide-review { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
 .guide-review { align-items:center; }
 .guide-review img { width:100%; }
 .guide-summary { margin:1rem 0; }
