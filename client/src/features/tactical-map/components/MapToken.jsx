@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useBoardReducedMotion } from '../hooks/useBoardReducedMotion.js';
 import * as THREE from 'three';
-import { damageWeight, reactionWeight, tokenWalk, walkPose } from '../domain/tokenMotion.js';
+import { celebrationPhase, continueWalk, damageWeight, defensePose, motionPhase, strikePhase, tokenWalk, walkPose } from '../domain/tokenMotion.js';
 import { Sparks } from './SpellFx.jsx';
 import SelectionIndicator from './SelectionIndicator.jsx';
 import { enemyVisual } from '../../hero-hall/enemies.js';
@@ -13,14 +13,11 @@ import TokenIcon from './TokenIcon.jsx';
 import TokenFeedback from './TokenFeedback.jsx';
 import { shielded } from '../domain/combatFeedback.js';
 import TokenLabel, { LabelSprite } from './TokenLabel.jsx';
-import { fallPose, lifeChange, lifeState } from '../domain/defeat.js';
+import { collapsePose, fallPose, figureTransition, lifeChange, lifeState } from '../domain/defeat.js';
 import { stepSound } from '../hooks/useTableAudio.js';
 import StatusMagic from './StatusMagic.jsx';
 import FallenMark from './FallenMark.jsx';
 import { play } from '../../../lib/sfx/index.js';
-
-// Cuánto dura la embestida de un golpe (ida y vuelta)
-const LUNGE_MS = 320;
 
 function tokenShapeSegments(type) {
   if (type === 'enemy') return 6;
@@ -122,6 +119,7 @@ export default function MapToken({
   // Golpes que da esta ficha (Fase 3, añadido): [{ start, to: { x, z } }]
   activeWalk,
   strikes = [],
+  victoryAt,
   onSelect,
   // Altura del suelo bajo el token: sobre una cornisa, la ficha se apoya en la
   // plataforma. Sin esto quedaba enterrada dentro del bloque y desde la cámara
@@ -144,6 +142,10 @@ export default function MapToken({
   const groundRef = useRef(null);
   const tether = useRef(null);
   const previous = useRef(token.position);
+  const mountedAt=useRef(Date.now());
+  const phase=useMemo(()=>motionPhase(token.id),[token.id]);
+  const life = lifeState(combatant, token);
+  const downed = life != null && life !== 'up';
   const targetPosition = useMemo(
     () => new THREE.Vector3(token.position.x, groundY + 0.12, token.position.z),
     [groundY, token.position.x, token.position.z]
@@ -151,14 +153,16 @@ export default function MapToken({
   useLayoutEffect(() => {
     const from = previous.current;
     previous.current = token.position;
-    if (reducedMotion || token.type === 'npc') {
+    if (reducedMotion || downed || token.type === 'npc') {
       walkRef.current = null;
+      if (activeWalk?.current?.id===token.id) activeWalk.current=null;
     } else if (from.x !== token.position.x || from.z !== token.position.z) {
       // Una actualización del socket con el mismo destino no reinicia el paso.
-      walkRef.current = tokenWalk(board, from, token.position, performance.now());
+      const time=performance.now();
+      walkRef.current=continueWalk(tokenWalk(board,from,token.position,time),walkRef.current,time);
       if (activeWalk) activeWalk.current = { id: token.id, walk: walkRef.current };
     }
-  }, [board, token.position, token.type, reducedMotion, activeWalk, token.id]);
+  }, [board, token.position, token.type, reducedMotion, downed, activeWalk, token.id]);
   const segments = tokenShapeSegments(token.type);
   // El retrato circular queda dentro de la cara de las peanas cuadradas.
   const portraitRadius = token.size * (token.type === 'npc' ? 0.305 : 0.385);
@@ -167,17 +171,25 @@ export default function MapToken({
     surfaces.grain.dispose();
     surfaces.shadow.dispose();
   }, [surfaces]);
-  const life = lifeState(combatant, token);
-  const downed = life != null && life !== 'up';
   const model = useMemo(() => token.miniature ?? (token.kind === 'enemigo' ? enemyVisual(token.name) : null),
     [token.miniature, token.kind, token.name]);
   const anatomy = combatant?.anatomy;
   const titan = Boolean(anatomy?.zones && !downed);
-  const standing = figures && model && !downed && !(titan && dragonPlan);
+  const previousLife = useRef(life);
+  const [transition,setTransition]=useState(null);
+  const articulated=figures && model && !model.creature && !reducedMotion;
+  // Conservar la malla en el primer render mientras se inicia la caída.
+  const falling=articulated && downed && (previousLife.current==='up' || transition?.to===1);
+  const standing = figures && model && (!downed || falling) && !(titan && dragonPlan);
+  useEffect(()=>{
+    if (!transition) return;
+    if (!articulated) { setTransition(null); return; }
+    const timer=setTimeout(()=>setTransition(null),Math.max(0,transition.start+transition.duration-Date.now()));
+    return ()=>clearTimeout(timer);
+  },[transition,articulated]);
   const motion = useRef({});
   const figure = useRef(null);
   const facing = useRef(token.kind === 'enemigo' ? .41 : -.23);
-  const previousLife = useRef(life);
   const [change, setChange] = useState(null);
   // Al montar una planta solo se dibuja su estado actual. No se repiten
   // caídas antiguas al reconectar ni al salir de la niebla.
@@ -191,6 +203,9 @@ export default function MapToken({
     }
     const start = Date.now();
     const falling = before === 'up';
+    if (articulated && (falling || life==='up')) {
+      setTransition(previous=>figureTransition(previous,falling,start,boss));
+    }
     setChange({ ...event, type: 'status', id: 'vida-' + start, falling, start,
       createdAt: start + (falling && !reducedMotion ? (boss ? 630 : 370) : 0) });
     if (event.sound) play(event.sound);
@@ -210,8 +225,9 @@ export default function MapToken({
   const feedback = finalBlow
     ? visuals.map((event) => event === finalBlow ? { ...event, healthLabel: change.text } : event)
     : change ? [...visuals, change] : visuals;
-  const strike = strikes.at(-1);
-  const incoming = visuals.findLast((event) => event.reaction)?.reaction;
+  const strike = strikes.findLast(event=>event.start>mountedAt.current);
+  const incoming = visuals.findLast(event=>event.reaction && event.reaction.issuedAt>mountedAt.current)?.reaction;
+  const shield = visuals.findLast(event=>event.createdAt>mountedAt.current && shielded(event));
   const impact = visuals.findLast((event) => event.type === 'hit' || event.type === 'damage');
 
   useFrame((_, delta) => {
@@ -221,7 +237,10 @@ export default function MapToken({
     const walk = walkRef.current;
     const time = performance.now();
     const pose = motion.current;
-    pose.walk = pose.stride = pose.attack = pose.recoil = 0;
+    pose.walk = pose.stride = pose.attack = 0;
+    pose.collapse = articulated ? collapsePose(transition,now) : 0;
+    const ready=!reducedMotion && !downed && !pose.collapse;
+    pose.victory = ready && victoryAt>mountedAt.current ? celebrationPhase(victoryAt,now) : 0;
     let lift = 0;
     if (walk && time < walk.start + walk.duration) {
       const progress = (time-walk.start)/walk.duration;
@@ -244,11 +263,9 @@ export default function MapToken({
     position.y += aloft.current;
     if (groundRef.current) groundRef.current.position.y = -aloft.current;
     if (tether.current) tether.current.scale.y = Math.max(0.001, aloft.current);
-    if (!reducedMotion && strike) {
-      const age = now - strike.start;
-      const duration = strike.kind === 'melee' ? LUNGE_MS : 470;
-      const t = (age - (strike.critical ? Math.min(85, Math.max(0, age - 158)) : 0)) / duration;
-      if (t >= 0 && t < 1) {
+    if (ready && strike) {
+      const t=strikePhase(strike,now);
+      if (t>0) {
         pose.attack = t;
         pose.kind = strike.kind;
         const dx = strike.to.x - targetPosition.x;
@@ -264,23 +281,23 @@ export default function MapToken({
       const diff = desired - figure.current.rotation.y;
       figure.current.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * (reducedMotion ? 1 : 1 - Math.exp(-16 * delta));
     }
-    const recoil = incoming && !reducedMotion ? reactionWeight(incoming, now) : 0;
-    pose.recoil = recoil;
-    if (recoil) {
-      position.x += recoil * token.size * incoming.dx;
-      position.z += recoil * token.size * incoming.dz;
+    const reaction=defensePose(pose,ready && incoming,ready && shield,now);
+    if (reaction) {
+      position.x += reaction * token.size * incoming.dx;
+      position.z += reaction * token.size * incoming.dz;
     }
+    const recoil=pose.recoil;
     // El daño puede resolverse varios segundos después del ataque. Un
     // balanceo corto da peso al resultado sin repetir el desplazamiento.
     const age = now - impact?.createdAt;
-    const stagger = !reducedMotion && impact?.type === 'damage' && !shielded(impact) && age >= 0 && age < 360
+    const stagger = ready && impact?.type === 'damage' && !shielded(impact) && age >= 0 && age < 360
       ? Math.sin(age / 360 * Math.PI * 2) * (1 - age / 360) * (damageWeight(impact) - 0.88) : 0;
     const flash = impact && !shielded(impact) && now >= impact.createdAt && now - impact.createdAt < 235;
     const blend = reducedMotion ? 1 : 1 - Math.exp(-11 * delta);
     if (discRef.current) {
       const disc = discRef.current;
       const fall = fallStart && !reducedMotion ? fallPose(now - fallStart, boss) : null;
-      const angle = fall?.angle ?? 0;
+      const angle = falling ? 0 : fall?.angle ?? 0;
       const progress = downed ? (fall?.progress ?? 1) : 0;
       const finalSize = life === 'defeated' || life === 'dead' ? 0.77 : 0.91;
       const scale = downed || reducedMotion ? 1 - progress * (1 - finalSize)
@@ -305,7 +322,7 @@ export default function MapToken({
         blend
       );
     }
-  });
+  }, -1);
 
   return (
     <group
@@ -380,7 +397,7 @@ export default function MapToken({
         </mesh>
         {standing ? (
           <group ref={figure} position={[0,.126,0]} scale={titan ? board.gridSize * anatomy.scale : token.size * (model.creature === 'primordial' ? dragonSpan / 9.12 : .359)}>
-            <Miniature visual={model} anatomy={combatant?.anatomy} motion={motion} board reduced={reducedMotion}
+            <Miniature visual={model} anatomy={combatant?.anatomy} motion={motion} phase={phase} board reduced={reducedMotion}
               onBone={titan ? name => onSelect(token.id, zoneForBone(name)) : undefined}
               titan={titan || (model.creature === 'primordial' && dragonSpan === 9)}
               invisible={combatant?.conditions?.includes('invisible')} />

@@ -109,13 +109,23 @@ export function accessory(tools, kind, [x,y,z], m, s) {
   }
   if (kind === 'bow' || kind === 'crossbow') {
     if (kind==='bow') {
+      const draw=s<0 && !m.creature && !m.secondary && !isStowed(m,kind);
+      const nock=p(-.254,0,-.12);
+      if (draw) {
+        tools.joint('string','hand-1',nock);
+        tools.joint('hand-1');
+      }
       for (const dir of sides) {
         const points=[[0,0],[.082,.33],[.066,.576],[-.108,.826],[-.086,.929]];
         const limb=i=>p(points[i][0],points[i][1]*dir,points[i][0]*.63);
         for (let i=1;i<points.length;i++) {
           rod(limb(i-1),limb(i),.059-.008*i,.054-.009*i,i%2 ? leather : trim,6);
         }
-        rod(limb(4),p(-.254,0,-.12),.009,.008,ivory,4);
+        const string=()=>rod(limb(4),nock,.009,.008,ivory,4);
+        // Solo se desplaza el punto de tiro. Los extremos de la cuerda
+        // siguen unidos a las palas durante toda la suelta.
+        if (draw) tools.blend('string',(_,height)=>1-Math.abs(height-y)/.929,string);
+        else string();
       }
     } else {
       block(p(0,.05,.024),[.134,.148,1.055],leather);

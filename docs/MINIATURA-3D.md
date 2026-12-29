@@ -305,6 +305,16 @@ Para comprobar el ajuste, probar una camisa en **Identidad → Diseñar aspecto*
 
 En un tiefling o dracónido con un arma larga, elegir **Armas → Guardadas** y comparar el perfil con capa, sin capa y con mochila. Revisar la unión de la cola bajo el cinturón y el apoyo del arma en la espalda. Con un arco, comprobar también el carcaj. Al pasar a **En mano**, comprobar el agarre y la postura de la mano libre.
 
+#### Movimiento de las miniaturas · #177, bloque 5 y #97
+
+En la vista de cuerpo del creador y del Salón, **Animar** encadena marcha, ataque o conjuro, defensa y victoria. **Detener** interrumpe la muestra. El retrato y la preferencia de movimiento reducido mantienen la pose fija.
+
+- Las doce clases varían el ritmo de respiración, la guardia, el giro del torso y la amplitud del gesto. Comparten cinco formas de celebrar la victoria. Cada ficha tiene su propio desfase de reposo.
+- Las manos arrastran el equipo. Para tensar el arco con la otra mano libre se resuelven ambos brazos según sus longitudes y la cuerda sigue a los dedos. Pelo, capa y cola acompañan el desplazamiento.
+- En la mesa, el resultado del combate gobierna la reacción. Un fallo provoca esquiva. Al caer, la figura se arrodilla y deja paso al marcador. Si vuelve a levantarse durante la caída, retoma la postura desde la flexión actual. Al reconectar se dibuja el estado recibido sin reproducir acciones anteriores.
+
+Las pruebas de movimiento cubren las posturas, los apoyos y el arco en las nueve razas. El recorrido de Playwright en `e2e/hero-motion.spec.js` comprueba la interrupción por teclado, el movimiento reducido y la reconexión con eventos de combate simulados.
+
 #### Prueba de cambios de escena · #93 y #99, 27-dic-2026
 
 Compilación de producción en local, Windows, Chromium 151.0.7922.34 y GeForce RTX 5060 Laptop (D3D11), 1440 × 900. Se usó el escenario de cuatro PJ y diez enemigos de `TRIDND_BENCH=1` en `e2e/primordial.spec.js` con el dragón normal y cámara fija. En la misma pestaña, medir cinco segundos en cada modo con Cámara → Miniaturas 3D, volver al modo 3D y alternar diez veces entre Salón y tablero sin recargar la página. Contar llamadas a `drawElements` y esperar al desmontaje antes de leer `Runtime.getHeapUsage` tras una recolección de basura.

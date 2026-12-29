@@ -134,6 +134,7 @@ export default function TacticalMapCanvas({
   spellFx = [],
   activeTokenId = null,
   presentedBossIds = [],
+  motionEpoch, victoryAt,
   combatVisuals = [],
   combatants = [],
 }) {
@@ -286,7 +287,7 @@ export default function TacticalMapCanvas({
             <MapToken
               figures={figures}
               dragonSpan={dragonSpan} dragonPlan={dragonPlan} dragonPart={dragonPart}
-              key={`${map.floorId}/${map.origin?.x}/${map.origin?.y}/${token.id}`}
+              key={`${motionEpoch}/${map.floorId}/${map.origin?.x}/${map.origin?.y}/${token.id}`}
               board={board}
               token={token}
               groundY={tokenGroundY(elevation, token.position, map.gridSize)}
@@ -298,6 +299,7 @@ export default function TacticalMapCanvas({
               boss={token.kind === 'enemigo' && (token.presentedBoss || presentedBossIds.includes(token.serverId))}
               visuals={visuals}
               strikes={ownStrikes}
+              victoryAt={token.type==='player' ? victoryAt : null}
               movable={canMoveToken({ token, user, role })}
               saving={token.id === savingTokenId}
               onSelect={onSelectToken}

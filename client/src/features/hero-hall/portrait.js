@@ -170,6 +170,8 @@ export function sculptHead(tools, m, y) {
     const natural = dragon ? '#ffb22e' : orc || race==='tiefling' ? '#e08b29' : fine ? '#246461' : '#553728';
     const iris = paints[m.eyeColor] ?? natural;
     if (m.patch!==(s===1 ? 'left' : 'right')) {
+      // El párpado y el iris comparten un pivote local. El parche no se deforma.
+      tools.joint('eye'+s,'head',p(.119*s,eye,.26));
       if (small) {
         ball(.122*s,eye,.26,.081*width,.037*opening,.021,ink,angle);
         ball(.12*s,eye,.277,.042*width,.016*opening,.012,dragon || m.eyeColor!=='natural' ? iris : shade,angle);
@@ -194,6 +196,7 @@ export function sculptHead(tools, m, y) {
           }),upper ? ink : tone(skin,.56),6);
         }
       }
+      tools.joint('head');
     }
     const brow = dragon ? shade : tone(locks,.32);
     const lift=stern ? -.044 : worried ? .054 : smile ? .015 : smirk && s>0 ? .032 : 0;
@@ -251,8 +254,13 @@ export function sculptHead(tools, m, y) {
       point[0]*=1-.28*Math.max(0,-v);
       point[2]+=scale*.056*Math.max(0,-v);
     },true);
-    styleHair({ hair, locks, trim, small, form, ball, line, curve, crowned:m.crown!=='natural',
+    const locksShape=()=>styleHair({ hair, locks, trim, small, form, ball, line, curve, crowned:m.crown!=='natural',
       earrings:['stud','ring','drop'].includes(m.earrings) });
+    if (['mane','waves','locs','pony','bob','braid'].includes(hair)) {
+      tools.joint('hair','head',p(0,.05,-.08));
+      tools.joint('head');
+      tools.blend('hair',(_,height)=>(y+.04*scale-height)/(.52*scale),locksShape);
+    } else locksShape();
   }
 
   headOrnaments(tools,m,{ ball,line,form,p,scale,covered:helm || hood || hat,dragon });
