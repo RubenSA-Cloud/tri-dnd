@@ -313,7 +313,9 @@ En la vista de cuerpo del creador y del Salón, **Animar** encadena marcha, ataq
 - Las manos arrastran el equipo. Para tensar el arco con la otra mano libre se resuelven ambos brazos según sus longitudes y la cuerda sigue a los dedos. Pelo, capa y cola acompañan el desplazamiento.
 - En la mesa, el resultado del combate gobierna la reacción. Un fallo provoca esquiva. Al caer, la figura se arrodilla y deja paso al marcador. Si vuelve a levantarse durante la caída, retoma la postura desde la flexión actual. Al reconectar se dibuja el estado recibido sin reproducir acciones anteriores.
 
-Las pruebas de movimiento cubren las posturas, los apoyos y el arco en las nueve razas. El recorrido de Playwright en `e2e/hero-motion.spec.js` comprueba la interrupción por teclado, el movimiento reducido y la reconexión con eventos de combate simulados.
+Comparativa de las doce clases con figuras de ejemplo del proyecto en [reposo](capturas/movimiento-reposo.jpg), [ataque o conjuro](capturas/movimiento-accion.jpg) y [victoria](capturas/movimiento-victoria.jpg).
+
+Las pruebas de movimiento cubren las doce posturas de clase y comprueban los apoyos y el arco en las nueve razas. El recorrido de Playwright en `e2e/hero-motion.spec.js` comprueba la interrupción por teclado, el movimiento reducido y la reconexión con eventos de combate simulados.
 
 #### Prueba de cambios de escena · #93 y #99, 27-dic-2026
 
